@@ -317,6 +317,27 @@ pub async fn refresh_provider_credential(
         "provider credential refresh started"
     );
 
+    // Enforce the providers_v2 gate on every mint, not just at configure time.
+    // Otherwise disabling providers_v2_enabled leaves already-configured refresh
+    // states that the worker and manual rotation keep minting from.
+    if let Err(err) = ensure_refresh_providers_v2_gate(store, &state).await {
+        let now_ms = current_time_ms();
+        state.status = "error".to_string();
+        state.last_error = err.message().to_string();
+        state.next_refresh_at_ms =
+            now_ms.saturating_add(REFRESH_ERROR_RETRY_SECONDS.saturating_mul(1000));
+        put_refresh_state(store, &state).await?;
+        warn!(
+            provider = %state.provider_name,
+            credential_key = %state.credential_key,
+            strategy = %refresh_strategy_name(state.strategy),
+            status = %state.status,
+            error = %err,
+            "provider credential refresh gate rejected"
+        );
+        return Err(err);
+    }
+
     match mint_credential(&state).await {
         Ok(minted) => {
             let now_ms = current_time_ms();
@@ -454,6 +475,31 @@ async fn apply_minted_credential(
         .await
         .map(|_| ())
         .map_err(|e| Status::internal(format!("persist refreshed provider credential failed: {e}")))
+}
+
+/// Reject minting for strategies that require `providers_v2_enabled` when the
+/// setting is off. Runs on every refresh (worker sweep and manual rotation), so
+/// disabling the setting halts further mints from already-configured states.
+async fn ensure_refresh_providers_v2_gate(
+    store: &Store,
+    state: &StoredProviderCredentialRefreshState,
+) -> Result<(), Status> {
+    let strategy = ProviderCredentialRefreshStrategy::try_from(state.strategy)
+        .unwrap_or(ProviderCredentialRefreshStrategy::Unspecified);
+    if strategy != ProviderCredentialRefreshStrategy::AwsStsAssumeRole {
+        return Ok(());
+    }
+    if !crate::grpc::policy::global_bool_setting_enabled(
+        store,
+        openshell_core::settings::PROVIDERS_V2_ENABLED_KEY,
+    )
+    .await?
+    {
+        return Err(Status::failed_precondition(
+            "aws_sts_assume_role requires providers_v2_enabled=true",
+        ));
+    }
+    Ok(())
 }
 
 async fn mint_credential(
@@ -1370,6 +1416,13 @@ mod tests {
             .await;
 
         let store = test_store().await;
+        crate::grpc::policy::set_global_bool_setting_for_test(
+            &store,
+            openshell_core::settings::PROVIDERS_V2_ENABLED_KEY,
+            true,
+        )
+        .await
+        .unwrap();
         let prov = provider("aws-sts-test", "aws");
         store.put_message(&prov).await.unwrap();
 
@@ -1455,6 +1508,13 @@ mod tests {
             .await;
 
         let store = test_store().await;
+        crate::grpc::policy::set_global_bool_setting_for_test(
+            &store,
+            openshell_core::settings::PROVIDERS_V2_ENABLED_KEY,
+            true,
+        )
+        .await
+        .unwrap();
         let prov = provider("aws-sts-custom", "aws");
         store.put_message(&prov).await.unwrap();
 
@@ -1519,6 +1579,13 @@ mod tests {
     #[tokio::test]
     async fn aws_sts_mint_rejects_partial_source_credentials() {
         let store = test_store().await;
+        crate::grpc::policy::set_global_bool_setting_for_test(
+            &store,
+            openshell_core::settings::PROVIDERS_V2_ENABLED_KEY,
+            true,
+        )
+        .await
+        .unwrap();
         let prov = provider("aws-sts-partial", "aws");
         store.put_message(&prov).await.unwrap();
 

@@ -6638,6 +6638,98 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn rotate_aws_sts_blocked_after_providers_v2_disabled() {
+        use crate::grpc::policy::set_global_bool_setting_for_test;
+
+        let state = test_server_state().await;
+
+        set_global_bool_setting_for_test(
+            state.store.as_ref(),
+            openshell_core::settings::PROVIDERS_V2_ENABLED_KEY,
+            true,
+        )
+        .await
+        .unwrap();
+
+        create_provider_record(
+            state.store.as_ref(),
+            Provider {
+                metadata: Some(openshell_core::proto::datamodel::v1::ObjectMeta {
+                    id: String::new(),
+                    name: "aws-gate".to_string(),
+                    created_at_ms: 0,
+                    labels: HashMap::new(),
+                    resource_version: 0,
+                }),
+                r#type: "aws".to_string(),
+                credentials: HashMap::new(),
+                config: HashMap::new(),
+                credential_expires_at_ms: HashMap::new(),
+            },
+        )
+        .await
+        .unwrap();
+
+        handle_configure_provider_refresh(
+            &state,
+            Request::new(ConfigureProviderRefreshRequest {
+                provider: "aws-gate".to_string(),
+                credential_key: "AWS_ACCESS_KEY_ID".to_string(),
+                strategy: ProviderCredentialRefreshStrategy::AwsStsAssumeRole as i32,
+                material: HashMap::from([(
+                    "role_arn".to_string(),
+                    "arn:aws:iam::123456789012:role/Test".to_string(),
+                )]),
+                secret_material_keys: Vec::new(),
+                expires_at_ms: None,
+            }),
+        )
+        .await
+        .unwrap();
+
+        // Disable the gate after the refresh is already configured.
+        set_global_bool_setting_for_test(
+            state.store.as_ref(),
+            openshell_core::settings::PROVIDERS_V2_ENABLED_KEY,
+            false,
+        )
+        .await
+        .unwrap();
+
+        let err = handle_rotate_provider_credential(
+            &state,
+            Request::new(RotateProviderCredentialRequest {
+                provider: "aws-gate".to_string(),
+                credential_key: "AWS_ACCESS_KEY_ID".to_string(),
+            }),
+        )
+        .await
+        .unwrap_err();
+
+        assert_eq!(err.code(), Code::FailedPrecondition);
+        assert!(err.message().contains("providers_v2_enabled"));
+
+        // The gate rejection is recorded on the refresh state, and no credential
+        // was minted into the provider.
+        let provider = state
+            .store
+            .get_message_by_name::<Provider>("aws-gate")
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(!provider.credentials.contains_key("AWS_ACCESS_KEY_ID"));
+        let refresh_state = crate::provider_refresh::get_refresh_state(
+            state.store.as_ref(),
+            provider.object_id(),
+            "AWS_ACCESS_KEY_ID",
+        )
+        .await
+        .unwrap()
+        .expect("refresh state should exist");
+        assert_eq!(refresh_state.status, "error");
+    }
+
+    #[tokio::test]
     async fn active_provider_environment_keys_include_additional_output_keys() {
         let state = test_server_state().await;
         create_provider_record(
