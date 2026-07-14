@@ -52,14 +52,14 @@ pub async fn put_refresh_state(
 ///
 /// Uses a version-matched UPDATE, which never inserts — so a refresh deleted
 /// while an STS (or OAuth) request was in flight is not resurrected, and its
-/// stored source-credential material is not recreated (CWE-362). Returns `true`
-/// when persisted, `false` when the refresh was deleted or superseded by a
-/// concurrent write (in which case nothing was written).
+/// stored source-credential material is not recreated (CWE-362). Returns the new
+/// resource version when persisted, or `None` when the refresh was deleted or
+/// superseded by a concurrent write (in which case nothing was written).
 async fn persist_refresh_state_if_current(
     store: &Store,
     state: &StoredProviderCredentialRefreshState,
     expected_version: u64,
-) -> Result<bool, Status> {
+) -> Result<Option<u64>, Status> {
     match store
         .put_if(
             StoredProviderCredentialRefreshState::object_type(),
@@ -71,11 +71,11 @@ async fn persist_refresh_state_if_current(
         )
         .await
     {
-        Ok(_) => Ok(true),
-        // Version mismatch (superseded) or the row is gone (deleted): the
-        // version-matched UPDATE matched no row, so nothing was written.
-        Err(PersistenceError::Conflict { .. }) => Ok(false),
-        Err(PersistenceError::Database(message)) if message.contains("not found") => Ok(false),
+        Ok(result) => Ok(Some(result.resource_version)),
+        // The version-matched UPDATE matched no row: the refresh was deleted
+        // (current version `None`) or superseded by a concurrent write (a
+        // different current version). Either way nothing was written.
+        Err(PersistenceError::Conflict { .. }) => Ok(None),
         Err(e) => Err(Status::internal(format!(
             "persist provider refresh state failed: {e}"
         ))),
@@ -383,47 +383,9 @@ pub async fn refresh_provider_credential(
     match mint_credential(&state).await {
         Ok(minted) => {
             let now_ms = current_time_ms();
-            // A delete-refresh can complete while the mint request is in flight.
-            // Verify the refresh still exists before writing minted credentials
-            // into the provider, so a removed refresh is not silently re-minted
-            // (CWE-362). The version-matched persist below is the authoritative
-            // guard against resurrecting deleted state; this check just avoids
-            // writing credentials we are about to discard.
-            if get_refresh_state(store, provider.object_id(), credential_key)
-                .await?
-                .is_none()
-            {
-                warn!(
-                    provider = %state.provider_name,
-                    credential_key = %state.credential_key,
-                    strategy = %refresh_strategy_name(state.strategy),
-                    "provider credential refresh deleted during rotation; discarding minted credentials"
-                );
-                return Err(Status::aborted(
-                    "provider refresh was deleted during rotation",
-                ));
-            }
-            if let Err(err) =
-                apply_minted_credential(store, &provider, credential_key, &minted).await
-            {
-                state.status = "error".to_string();
-                state.last_error = err.message().to_string();
-                state.next_refresh_at_ms =
-                    now_ms.saturating_add(REFRESH_ERROR_RETRY_SECONDS.saturating_mul(1000));
-                persist_refresh_state_if_current(store, &state, expected_version).await?;
-                warn!(
-                    provider = %state.provider_name,
-                    credential_key = %state.credential_key,
-                    strategy = %refresh_strategy_name(state.strategy),
-                    status = %state.status,
-                    next_refresh_at_ms = state.next_refresh_at_ms,
-                    seconds_until_refresh = seconds_until_ms(now_ms, state.next_refresh_at_ms),
-                    error = %err,
-                    "provider credential refresh errored"
-                );
-                return Err(err);
-            }
-            if let Some(refresh_token) = minted.refresh_token {
+            // Fold the minted result into the refresh state before claiming the
+            // generation.
+            if let Some(refresh_token) = minted.refresh_token.clone() {
                 state
                     .material
                     .insert("refresh_token".to_string(), refresh_token);
@@ -445,16 +407,51 @@ pub async fn refresh_provider_credential(
             state.last_refresh_at_ms = now_ms;
             state.status = "refreshed".to_string();
             state.last_error.clear();
-            if !persist_refresh_state_if_current(store, &state, expected_version).await? {
+
+            // Claim the refresh generation with a version-matched write BEFORE
+            // touching the provider. It succeeds only if the refresh still holds
+            // the generation we started from; if it was deleted, recreated, or a
+            // concurrent rotation won, it returns `None` and we leave both the
+            // refresh state and the provider unchanged — no credentials minted
+            // from a stale generation are written, and a deleted refresh is not
+            // resurrected (CWE-362). This makes generation ownership the gate on
+            // the provider credential write.
+            let Some(new_version) =
+                persist_refresh_state_if_current(store, &state, expected_version).await?
+            else {
                 warn!(
                     provider = %state.provider_name,
                     credential_key = %state.credential_key,
                     strategy = %refresh_strategy_name(state.strategy),
-                    "provider credential refresh deleted or superseded during rotation; not resurrecting refresh state"
+                    "provider credential refresh deleted or superseded during rotation; discarding minted credentials"
                 );
                 return Err(Status::aborted(
-                    "provider refresh was deleted during rotation",
+                    "provider refresh was deleted or superseded during rotation",
                 ));
+            };
+
+            // Generation is ours; write the minted credentials into the provider.
+            if let Err(err) =
+                apply_minted_credential(store, &provider, credential_key, &minted).await
+            {
+                state.status = "error".to_string();
+                state.last_error = err.message().to_string();
+                state.next_refresh_at_ms =
+                    now_ms.saturating_add(REFRESH_ERROR_RETRY_SECONDS.saturating_mul(1000));
+                // Reflect the failure on the state we just wrote; skip silently
+                // if it was deleted concurrently (it is not recreated).
+                persist_refresh_state_if_current(store, &state, new_version).await?;
+                warn!(
+                    provider = %state.provider_name,
+                    credential_key = %state.credential_key,
+                    strategy = %refresh_strategy_name(state.strategy),
+                    status = %state.status,
+                    next_refresh_at_ms = state.next_refresh_at_ms,
+                    seconds_until_refresh = seconds_until_ms(now_ms, state.next_refresh_at_ms),
+                    error = %err,
+                    "provider credential refresh errored"
+                );
+                return Err(err);
             }
             info!(
                 provider = %state.provider_name,
@@ -1952,6 +1949,122 @@ mod tests {
         assert!(!stored.credentials.contains_key("AWS_ACCESS_KEY_ID"));
         assert!(!stored.credentials.contains_key("AWS_SECRET_ACCESS_KEY"));
         assert!(!stored.credentials.contains_key("AWS_SESSION_TOKEN"));
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn rotation_superseded_mid_flight_discards_credentials() {
+        let mock_server = MockServer::start().await;
+        let (hit_tx, hit_rx) = tokio::sync::oneshot::channel::<()>();
+        let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+        Mock::given(method("POST"))
+            .and(body_string_contains("Action=AssumeRole"))
+            .respond_with(GatedStsResponder {
+                hit: std::sync::Mutex::new(Some(hit_tx)),
+                release: std::sync::Mutex::new(release_rx),
+                body: r#"<AssumeRoleResponse xmlns="https://sts.amazonaws.com/doc/2011-06-15/">
+  <AssumeRoleResult>
+    <Credentials>
+      <AccessKeyId>ASIAMOCKKEY</AccessKeyId>
+      <SecretAccessKey>MockSecretAccessKey123</SecretAccessKey>
+      <SessionToken>MockSessionTokenXYZ</SessionToken>
+      <Expiration>2099-01-01T00:00:00Z</Expiration>
+    </Credentials>
+  </AssumeRoleResult>
+</AssumeRoleResponse>"#
+                    .to_string(),
+            })
+            .mount(&mock_server)
+            .await;
+
+        let store = test_store().await;
+        crate::grpc::policy::set_global_bool_setting_for_test(
+            &store,
+            openshell_core::settings::PROVIDERS_V2_ENABLED_KEY,
+            true,
+        )
+        .await
+        .unwrap();
+        let prov = provider("aws-superseded", "aws");
+        store.put_message(&prov).await.unwrap();
+        let provider_id = prov.object_id().to_string();
+
+        let state = new_refresh_state(
+            &prov,
+            "AWS_ACCESS_KEY_ID",
+            NewRefreshStateConfig {
+                additional_output_keys: HashMap::from([
+                    (
+                        "secret_access_key".to_string(),
+                        "AWS_SECRET_ACCESS_KEY".to_string(),
+                    ),
+                    ("session_token".to_string(), "AWS_SESSION_TOKEN".to_string()),
+                ]),
+                strategy: ProviderCredentialRefreshStrategy::AwsStsAssumeRole,
+                material: HashMap::from([
+                    (
+                        "role_arn".to_string(),
+                        "arn:aws:iam::123456789012:role/TestRole".to_string(),
+                    ),
+                    ("aws_access_key_id".to_string(), "AKIATESTKEY".to_string()),
+                    (
+                        "aws_secret_access_key".to_string(),
+                        "TestSecretKey".to_string(),
+                    ),
+                    ("sts_endpoint_url".to_string(), mock_server.uri()),
+                ]),
+                secret_material_keys: vec!["aws_secret_access_key".to_string()],
+                expires_at_ms: 0,
+                token_url: String::new(),
+                scopes: Vec::new(),
+                refresh_before_seconds: 300,
+                max_lifetime_seconds: 3600,
+            },
+        )
+        .unwrap();
+        put_refresh_state(&store, &state).await.unwrap();
+
+        let rotate = refresh_provider_credential(&store, "aws-superseded", "AWS_ACCESS_KEY_ID");
+        let interfere = async {
+            if tokio::time::timeout(std::time::Duration::from_secs(15), hit_rx)
+                .await
+                .is_err()
+            {
+                return;
+            }
+            // Simulate a concurrent rotation or reconfigure winning the
+            // generation: any write to the refresh state bumps its version, so
+            // the in-flight rotation's version-matched persist will lose.
+            let mut winner = get_refresh_state(&store, &provider_id, "AWS_ACCESS_KEY_ID")
+                .await
+                .unwrap()
+                .unwrap();
+            winner.last_error = "won-by-concurrent-writer".to_string();
+            put_refresh_state(&store, &winner).await.unwrap();
+            let _ = release_tx.send(());
+        };
+        let (rotate_result, ()) = tokio::join!(rotate, interfere);
+
+        // The superseded (losing) rotation must abort rather than complete.
+        assert!(
+            rotate_result.is_err(),
+            "a rotation whose generation was superseded must abort"
+        );
+        // It must not write its stale-generation credentials into the provider.
+        let stored = store
+            .get_message_by_name::<Provider>("aws-superseded")
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(!stored.credentials.contains_key("AWS_ACCESS_KEY_ID"));
+        assert!(!stored.credentials.contains_key("AWS_SECRET_ACCESS_KEY"));
+        assert!(!stored.credentials.contains_key("AWS_SESSION_TOKEN"));
+        // The concurrent writer's refresh state must survive untouched.
+        let refresh = get_refresh_state(&store, &provider_id, "AWS_ACCESS_KEY_ID")
+            .await
+            .unwrap()
+            .expect("refresh state should still exist");
+        assert_eq!(refresh.last_error, "won-by-concurrent-writer");
+        assert_ne!(refresh.status, "refreshed");
     }
 
     fn provider(name: &str, provider_type: &str) -> Provider {
