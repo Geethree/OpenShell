@@ -2133,6 +2133,22 @@ pub(super) async fn handle_configure_provider_refresh(
             "sts_endpoint_url material is not permitted",
         ));
     }
+    // Explicit AWS source credentials are all-or-nothing. Reject a partial pair
+    // early so a lone key can't later fall through to the gateway's ambient
+    // identity at mint time (CWE-20).
+    let has_source_access_key = request
+        .material
+        .get("aws_access_key_id")
+        .is_some_and(|value| !value.trim().is_empty());
+    let has_source_secret_key = request
+        .material
+        .get("aws_secret_access_key")
+        .is_some_and(|value| !value.trim().is_empty());
+    if has_source_access_key != has_source_secret_key {
+        return Err(Status::invalid_argument(
+            "aws_access_key_id and aws_secret_access_key must both be set or both omitted",
+        ));
+    }
     if request
         .expires_at_ms
         .is_some_and(|expires_at_ms| expires_at_ms < 0)
@@ -6345,6 +6361,71 @@ mod tests {
             .unwrap()
             .is_none()
         );
+    }
+
+    #[tokio::test]
+    async fn configure_aws_sts_rejects_partial_source_credentials() {
+        use crate::grpc::StoredSettingValue;
+        use crate::grpc::StoredSettings;
+        use crate::grpc::policy::save_global_settings;
+
+        let state = test_server_state().await;
+        let global_settings = StoredSettings {
+            revision: 1,
+            settings: std::iter::once((
+                openshell_core::settings::PROVIDERS_V2_ENABLED_KEY.to_string(),
+                StoredSettingValue::Bool(true),
+            ))
+            .collect(),
+            ..Default::default()
+        };
+        save_global_settings(state.store.as_ref(), &global_settings)
+            .await
+            .unwrap();
+
+        create_provider_record(
+            state.store.as_ref(),
+            Provider {
+                metadata: Some(openshell_core::proto::datamodel::v1::ObjectMeta {
+                    id: String::new(),
+                    name: "aws-partial-source".to_string(),
+                    created_at_ms: 0,
+                    labels: HashMap::new(),
+                    resource_version: 0,
+                }),
+                r#type: "aws".to_string(),
+                credentials: HashMap::new(),
+                config: HashMap::new(),
+                credential_expires_at_ms: HashMap::new(),
+            },
+        )
+        .await
+        .unwrap();
+
+        // aws_access_key_id without its secret half must be rejected rather than
+        // silently falling back to the gateway's ambient identity.
+        let err = handle_configure_provider_refresh(
+            &state,
+            Request::new(ConfigureProviderRefreshRequest {
+                provider: "aws-partial-source".to_string(),
+                credential_key: "AWS_ACCESS_KEY_ID".to_string(),
+                strategy: ProviderCredentialRefreshStrategy::AwsStsAssumeRole as i32,
+                material: HashMap::from([
+                    (
+                        "role_arn".to_string(),
+                        "arn:aws:iam::123456789012:role/Test".to_string(),
+                    ),
+                    ("aws_access_key_id".to_string(), "AKIATESTKEY".to_string()),
+                ]),
+                secret_material_keys: Vec::new(),
+                expires_at_ms: None,
+            }),
+        )
+        .await
+        .unwrap_err();
+
+        assert_eq!(err.code(), Code::InvalidArgument);
+        assert!(err.message().contains("both be set or both omitted"));
     }
 
     #[tokio::test]

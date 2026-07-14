@@ -583,18 +583,29 @@ async fn mint_aws_sts_assume_role(
     let mut config_loader =
         aws_config::defaults(aws_config::BehaviorVersion::latest()).region(region_provider);
 
-    if let (Some(access_key), Some(secret_key)) = (
+    // Explicit source credentials are all-or-nothing. A lone key must not
+    // silently fall through to the gateway's ambient identity (CWE-20): the
+    // caller asked for a specific principal, so an incomplete pair is an error.
+    match (
         material_value(&state.material, &["aws_access_key_id"]),
         material_value(&state.material, &["aws_secret_access_key"]),
     ) {
-        let creds = aws_sdk_sts::config::Credentials::new(
-            access_key,
-            secret_key,
-            None,
-            None,
-            "openshell-provider-refresh",
-        );
-        config_loader = config_loader.credentials_provider(creds);
+        (Some(access_key), Some(secret_key)) => {
+            let creds = aws_sdk_sts::config::Credentials::new(
+                access_key,
+                secret_key,
+                None,
+                None,
+                "openshell-provider-refresh",
+            );
+            config_loader = config_loader.credentials_provider(creds);
+        }
+        (None, None) => {}
+        _ => {
+            return Err(Status::invalid_argument(
+                "aws_access_key_id and aws_secret_access_key must both be set or both omitted",
+            ));
+        }
     }
 
     let sdk_config = config_loader.load().await;
@@ -1503,6 +1514,58 @@ mod tests {
             Some(&"MockSessionTokenXYZ".to_string())
         );
         assert!(!stored.credentials.contains_key("AWS_SECRET_ACCESS_KEY"));
+    }
+
+    #[tokio::test]
+    async fn aws_sts_mint_rejects_partial_source_credentials() {
+        let store = test_store().await;
+        let prov = provider("aws-sts-partial", "aws");
+        store.put_message(&prov).await.unwrap();
+
+        // Only the access key half of the explicit source pair is present. The
+        // mint must fail rather than fall back to the gateway's ambient identity.
+        let state = new_refresh_state(
+            &prov,
+            "AWS_ACCESS_KEY_ID",
+            NewRefreshStateConfig {
+                additional_output_keys: HashMap::from([
+                    (
+                        "secret_access_key".to_string(),
+                        "AWS_SECRET_ACCESS_KEY".to_string(),
+                    ),
+                    ("session_token".to_string(), "AWS_SESSION_TOKEN".to_string()),
+                ]),
+                strategy: ProviderCredentialRefreshStrategy::AwsStsAssumeRole,
+                material: HashMap::from([
+                    (
+                        "role_arn".to_string(),
+                        "arn:aws:iam::123456789012:role/TestRole".to_string(),
+                    ),
+                    ("aws_access_key_id".to_string(), "AKIATESTKEY".to_string()),
+                ]),
+                secret_material_keys: Vec::new(),
+                expires_at_ms: 0,
+                token_url: String::new(),
+                scopes: Vec::new(),
+                refresh_before_seconds: 300,
+                max_lifetime_seconds: 3600,
+            },
+        )
+        .unwrap();
+        put_refresh_state(&store, &state).await.unwrap();
+
+        let err = refresh_provider_credential(&store, "aws-sts-partial", "AWS_ACCESS_KEY_ID")
+            .await
+            .unwrap_err();
+        assert_eq!(err.code(), tonic::Code::InvalidArgument);
+        assert!(err.message().contains("both be set or both omitted"));
+
+        let stored = store
+            .get_message_by_name::<Provider>("aws-sts-partial")
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(!stored.credentials.contains_key("AWS_ACCESS_KEY_ID"));
     }
 
     #[tokio::test]
