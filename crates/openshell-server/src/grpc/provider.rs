@@ -2319,6 +2319,34 @@ pub(super) async fn handle_rotate_provider_credential(
     }))
 }
 
+/// Remove the expiry for each key the refresh still owns — one whose stored
+/// value equals the refresh's `expires_at_ms`. Independently updated expiries (no
+/// longer matching) are left in place.
+///
+/// This operates on `provider` in place so it can run inside a CAS closure
+/// against the current stored provider. The equality check must see the latest
+/// state, not a snapshot read earlier in the handler: a concurrent rotation or
+/// provider update between the read and the write could otherwise be clobbered
+/// by an unconditional zero (CWE-362).
+fn clear_refresh_owned_expiries(
+    provider: &mut Provider,
+    refresh_expires_at_ms: i64,
+    owned_keys: &[String],
+) {
+    if refresh_expires_at_ms <= 0 {
+        return;
+    }
+    for key in owned_keys {
+        if provider
+            .credential_expires_at_ms
+            .get(key)
+            .is_some_and(|expires_at_ms| *expires_at_ms == refresh_expires_at_ms)
+        {
+            provider.credential_expires_at_ms.remove(key);
+        }
+    }
+}
+
 pub(super) async fn handle_delete_provider_refresh(
     state: &Arc<ServerState>,
     request: Request<DeleteProviderRefreshRequest>,
@@ -2352,44 +2380,29 @@ pub(super) async fn handle_delete_provider_refresh(
     .await?;
 
     // A refresh co-manages the expiry of its primary credential and every pinned
-    // additional output. Clear each one this refresh owned (its stored expiry
-    // still matches the refresh's), but leave independently updated expiries in
-    // place. Doing it in one provider update keeps the record consistent.
-    let mut cleared_expiries = std::collections::HashMap::new();
-    if let Some(refresh_state) = existing_refresh_state.as_ref()
+    // additional output. Clear each expiry this refresh still owns, leaving
+    // independently updated ones in place. The equality check and removal run
+    // inside the CAS closure so they see the current stored provider — deciding
+    // from the snapshot read above would let a concurrent rotation or provider
+    // update land between the read and the write and then be clobbered (CWE-362).
+    if let Some(refresh_state) = existing_refresh_state
         && refresh_state.expires_at_ms > 0
     {
-        let owned_keys = std::iter::once(credential_key).chain(
-            refresh_state
-                .additional_output_keys
-                .values()
-                .map(String::as_str),
-        );
-        for key in owned_keys {
-            if provider
-                .credential_expires_at_ms
-                .get(key)
-                .is_some_and(|expires_at_ms| *expires_at_ms == refresh_state.expires_at_ms)
-            {
-                cleared_expiries.insert(key.to_string(), 0);
-            }
-        }
-    }
-    if !cleared_expiries.is_empty() {
-        let updated = Provider {
-            metadata: Some(openshell_core::proto::datamodel::v1::ObjectMeta {
-                id: String::new(),
-                name: provider_name.to_string(),
-                created_at_ms: 0,
-                labels: std::collections::HashMap::new(),
-                resource_version: 0,
-            }),
-            r#type: String::new(),
-            credentials: std::collections::HashMap::new(),
-            config: std::collections::HashMap::new(),
-            credential_expires_at_ms: cleared_expiries,
-        };
-        update_provider_record(state.store.as_ref(), updated).await?;
+        let refresh_expires_at_ms = refresh_state.expires_at_ms;
+        let owned_keys: Vec<String> = std::iter::once(credential_key.to_string())
+            .chain(refresh_state.additional_output_keys.into_values())
+            .collect();
+        state
+            .store
+            .update_message_cas::<Provider, _>(provider.object_id(), 0, |current| {
+                clear_refresh_owned_expiries(current, refresh_expires_at_ms, &owned_keys);
+            })
+            .await
+            .map_err(|e| {
+                Status::internal(format!(
+                    "clear refresh-owned credential expiries failed: {e}"
+                ))
+            })?;
     }
 
     Ok(Response::new(DeleteProviderRefreshResponse {
@@ -4130,6 +4143,57 @@ mod tests {
         assert_eq!(
             provider.credential_expires_at_ms.get("AWS_SESSION_TOKEN"),
             Some(&independent_expires_at_ms)
+        );
+    }
+
+    #[test]
+    fn clear_refresh_owned_expiries_preserves_concurrently_changed_expiry() {
+        // Regression for the delete-refresh TOCTOU: the clearing decision runs
+        // inside the CAS closure against the current provider. Simulate a
+        // concurrent rotation that updated AWS_SESSION_TOKEN's expiry after the
+        // handler's initial read but before its write — by the time the closure
+        // runs, that value no longer matches the deleted refresh's expiry and
+        // must survive, while the still-owned keys are cleared.
+        let refresh_expires_at_ms = 1_000_000;
+        let concurrently_changed = refresh_expires_at_ms + 500_000;
+        let mut provider = Provider {
+            metadata: Some(openshell_core::proto::datamodel::v1::ObjectMeta {
+                id: "p".to_string(),
+                name: "p".to_string(),
+                created_at_ms: 0,
+                labels: HashMap::new(),
+                resource_version: 0,
+            }),
+            r#type: "aws".to_string(),
+            credentials: HashMap::new(),
+            config: HashMap::new(),
+            credential_expires_at_ms: HashMap::from([
+                ("AWS_ACCESS_KEY_ID".to_string(), refresh_expires_at_ms),
+                ("AWS_SECRET_ACCESS_KEY".to_string(), refresh_expires_at_ms),
+                ("AWS_SESSION_TOKEN".to_string(), concurrently_changed),
+            ]),
+        };
+        let owned_keys = vec![
+            "AWS_ACCESS_KEY_ID".to_string(),
+            "AWS_SECRET_ACCESS_KEY".to_string(),
+            "AWS_SESSION_TOKEN".to_string(),
+        ];
+
+        clear_refresh_owned_expiries(&mut provider, refresh_expires_at_ms, &owned_keys);
+
+        assert!(
+            !provider
+                .credential_expires_at_ms
+                .contains_key("AWS_ACCESS_KEY_ID")
+        );
+        assert!(
+            !provider
+                .credential_expires_at_ms
+                .contains_key("AWS_SECRET_ACCESS_KEY")
+        );
+        assert_eq!(
+            provider.credential_expires_at_ms.get("AWS_SESSION_TOKEN"),
+            Some(&concurrently_changed)
         );
     }
 
