@@ -600,10 +600,11 @@ async fn mint_aws_sts_assume_role(
     let sdk_config = config_loader.load().await;
     let sts_config = {
         let mut builder = aws_sdk_sts::config::Builder::from(&sdk_config);
-        if let Some(endpoint) = material_value(&state.material, &["sts_endpoint_url"])
-            && let Ok(parsed) = reqwest::Url::parse(&endpoint)
-            && parsed.host_str().is_some_and(is_loopback_host)
-        {
+        // Endpoint overrides exist only to point tests at a local mock STS. In
+        // production the endpoint is always resolved from the region so a caller
+        // cannot redirect an AWS-signed AssumeRole request at an arbitrary
+        // service (CWE-918). See `test_sts_endpoint_override`.
+        if let Some(endpoint) = test_sts_endpoint_override(state) {
             builder = builder.endpoint_url(endpoint);
         }
         builder.build()
@@ -813,6 +814,27 @@ fn material_value(material: &HashMap<String, String>, keys: &[&str]) -> Option<S
 
 fn is_loopback_host(host: &str) -> bool {
     matches!(host, "localhost" | "127.0.0.1" | "::1")
+}
+
+/// Test-only STS endpoint override. Reads the `sts_endpoint_url` material and
+/// accepts it only when it is a loopback URL, so unit tests can target a local
+/// mock STS. Compiled out of production builds entirely: the configure boundary
+/// also rejects the `sts_endpoint_url` material key, so it can never reach a
+/// stored refresh state outside tests.
+#[cfg(test)]
+fn test_sts_endpoint_override(state: &StoredProviderCredentialRefreshState) -> Option<String> {
+    material_value(&state.material, &["sts_endpoint_url"]).filter(|endpoint| {
+        reqwest::Url::parse(endpoint)
+            .ok()
+            .and_then(|parsed| parsed.host_str().map(is_loopback_host))
+            .unwrap_or(false)
+    })
+}
+
+#[cfg(not(test))]
+#[allow(clippy::missing_const_for_fn)]
+fn test_sts_endpoint_override(_state: &StoredProviderCredentialRefreshState) -> Option<String> {
+    None
 }
 
 pub fn spawn_refresh_worker(state: std::sync::Arc<crate::ServerState>, interval: Duration) {

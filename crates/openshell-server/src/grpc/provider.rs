@@ -2075,6 +2075,15 @@ pub(super) async fn handle_configure_provider_refresh(
             "refresh token endpoints must be defined by the provider profile, not material",
         ));
     }
+    // The STS endpoint is always resolved from the region in production. Reject
+    // any caller-supplied override so an AWS-signed AssumeRole request cannot be
+    // redirected at an arbitrary service (CWE-918). Tests inject a mock endpoint
+    // through test-only code paths, not this boundary.
+    if request.material.contains_key("sts_endpoint_url") {
+        return Err(Status::invalid_argument(
+            "sts_endpoint_url material is not permitted",
+        ));
+    }
     if request
         .expires_at_ms
         .is_some_and(|expires_at_ms| expires_at_ms < 0)
@@ -6196,6 +6205,90 @@ mod tests {
         assert_eq!(
             response.strategy,
             ProviderCredentialRefreshStrategy::AwsStsAssumeRole as i32
+        );
+    }
+
+    #[tokio::test]
+    async fn configure_aws_sts_rejects_endpoint_override_material() {
+        use crate::grpc::StoredSettingValue;
+        use crate::grpc::StoredSettings;
+        use crate::grpc::policy::save_global_settings;
+
+        let state = test_server_state().await;
+        let global_settings = StoredSettings {
+            revision: 1,
+            settings: std::iter::once((
+                openshell_core::settings::PROVIDERS_V2_ENABLED_KEY.to_string(),
+                StoredSettingValue::Bool(true),
+            ))
+            .collect(),
+            ..Default::default()
+        };
+        save_global_settings(state.store.as_ref(), &global_settings)
+            .await
+            .unwrap();
+
+        create_provider_record(
+            state.store.as_ref(),
+            Provider {
+                metadata: Some(openshell_core::proto::datamodel::v1::ObjectMeta {
+                    id: String::new(),
+                    name: "aws-endpoint-override".to_string(),
+                    created_at_ms: 0,
+                    labels: HashMap::new(),
+                    resource_version: 0,
+                }),
+                r#type: "aws".to_string(),
+                credentials: HashMap::new(),
+                config: HashMap::new(),
+                credential_expires_at_ms: HashMap::new(),
+            },
+        )
+        .await
+        .unwrap();
+
+        let err = handle_configure_provider_refresh(
+            &state,
+            Request::new(ConfigureProviderRefreshRequest {
+                provider: "aws-endpoint-override".to_string(),
+                credential_key: "AWS_ACCESS_KEY_ID".to_string(),
+                strategy: ProviderCredentialRefreshStrategy::AwsStsAssumeRole as i32,
+                material: HashMap::from([
+                    (
+                        "role_arn".to_string(),
+                        "arn:aws:iam::123456789012:role/Test".to_string(),
+                    ),
+                    (
+                        "sts_endpoint_url".to_string(),
+                        "http://127.0.0.1:1/".to_string(),
+                    ),
+                ]),
+                secret_material_keys: Vec::new(),
+                expires_at_ms: None,
+            }),
+        )
+        .await
+        .unwrap_err();
+
+        assert_eq!(err.code(), Code::InvalidArgument);
+        assert!(err.message().contains("sts_endpoint_url"));
+
+        // The rejected configuration must not leave a refresh state behind.
+        let provider = state
+            .store
+            .get_message_by_name::<Provider>("aws-endpoint-override")
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(
+            crate::provider_refresh::get_refresh_state(
+                state.store.as_ref(),
+                provider.object_id(),
+                "AWS_ACCESS_KEY_ID",
+            )
+            .await
+            .unwrap()
+            .is_none()
         );
     }
 
