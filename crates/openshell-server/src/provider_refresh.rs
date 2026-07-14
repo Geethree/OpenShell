@@ -649,26 +649,22 @@ async fn mint_aws_sts_assume_role(
     let max_expires = now_ms + max_lifetime_i64 * 1000;
     let expires_at_ms = expires_at_ms.min(max_expires);
 
-    // Map STS response fields to the env keys the profile bound to each
-    // semantic output. Fall back to the standard AWS names when the state has
-    // no resolved mapping (older refresh states configured before
-    // additional_outputs existed). Profile validation guarantees these resolve
-    // to the standard names the SigV4 signer expects.
+    // Map STS response fields to the env keys the profile bound to each semantic
+    // output. Configure pins these from the profile's additional_outputs, so a
+    // missing mapping means the state was not configured against a valid AWS STS
+    // profile binding; refuse rather than guessing standard AWS names.
     let output_values = [
-        (
-            "secret_access_key",
-            secret_access_key,
-            "AWS_SECRET_ACCESS_KEY",
-        ),
-        ("session_token", session_token, "AWS_SESSION_TOKEN"),
+        ("secret_access_key", secret_access_key),
+        ("session_token", session_token),
     ];
     let mut additional = HashMap::new();
-    for (output_id, value, default_key) in output_values {
-        let env_key = state
-            .additional_output_keys
-            .get(output_id)
-            .map_or(default_key, String::as_str);
-        additional.insert(env_key.to_string(), value);
+    for (output_id, value) in output_values {
+        let env_key = state.additional_output_keys.get(output_id).ok_or_else(|| {
+            Status::failed_precondition(format!(
+                "refresh state missing resolved output key for '{output_id}'; reconfigure the AWS STS refresh"
+            ))
+        })?;
+        additional.insert(env_key.clone(), value);
     }
 
     Ok(MintedCredential {
@@ -1370,7 +1366,13 @@ mod tests {
             &prov,
             "AWS_ACCESS_KEY_ID",
             NewRefreshStateConfig {
-                additional_output_keys: HashMap::new(),
+                additional_output_keys: HashMap::from([
+                    (
+                        "secret_access_key".to_string(),
+                        "AWS_SECRET_ACCESS_KEY".to_string(),
+                    ),
+                    ("session_token".to_string(), "AWS_SESSION_TOKEN".to_string()),
+                ]),
                 strategy: ProviderCredentialRefreshStrategy::AwsStsAssumeRole,
                 material: HashMap::from([
                     (

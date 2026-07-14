@@ -21,7 +21,8 @@ pub use profiles::{
     CredentialRefreshProfile, ProfileError, ProfileValidationDiagnostic, ProviderTypeProfile,
     default_profiles, get_default_profile, is_gateway_mintable_strategy, normalize_profile_id,
     parse_profile_json, parse_profile_yaml, profile_to_json, profile_to_yaml, profiles_to_json,
-    profiles_to_yaml, validate_profile_set,
+    profiles_to_yaml, strategy_output_env_key, strategy_output_spec, strategy_primary_env_key,
+    validate_profile_set,
 };
 
 #[derive(Debug, thiserror::Error)]

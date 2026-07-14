@@ -1147,7 +1147,8 @@ use openshell_core::proto::{
 };
 use openshell_providers::{
     CredentialRefreshProfile, ProfileValidationDiagnostic, ProviderTypeProfile, default_profiles,
-    get_default_profile, normalize_profile_id, normalize_provider_type, validate_profile_set,
+    get_default_profile, normalize_profile_id, normalize_provider_type, strategy_output_env_key,
+    strategy_output_spec, strategy_primary_env_key, validate_profile_set,
 };
 use std::sync::Arc;
 use tonic::{Request, Response};
@@ -1530,6 +1531,54 @@ async fn resolved_additional_output_keys(
         return Ok(std::collections::HashMap::new());
     };
     Ok(profile.resolved_additional_output_keys(credential_key))
+}
+
+/// Validate that a strategy which pins canonical env keys (today only
+/// `aws_sts_assume_role`) is configured against a matching profile binding.
+///
+/// For such strategies the `SigV4` signer resolves credentials by fixed env
+/// name, so a caller must not be able to configure the refresh on an arbitrary
+/// credential key or on a provider whose profile does not declare it. This
+/// requires: (1) a profile refresh declaration for `credential_key` whose
+/// strategy matches, (2) `credential_key` equal to the canonical primary env
+/// key, and (3) every required strategy output resolved to its canonical env key
+/// via the profile's `additional_outputs`. Unconstrained strategies pass through.
+fn validate_strategy_profile_binding(
+    strategy: ProviderCredentialRefreshStrategy,
+    credential_key: &str,
+    refresh_defaults: Option<&CredentialRefreshProfile>,
+    additional_output_keys: &std::collections::HashMap<String, String>,
+) -> Result<(), Status> {
+    let Some(expected_primary) = strategy_primary_env_key(strategy) else {
+        return Ok(());
+    };
+    let strategy_name = crate::provider_refresh::refresh_strategy_name(strategy as i32);
+    let refresh_defaults = refresh_defaults.ok_or_else(|| {
+        Status::failed_precondition(format!(
+            "strategy '{strategy_name}' requires a provider profile that declares this refresh on credential {expected_primary}"
+        ))
+    })?;
+    if refresh_defaults.strategy != strategy {
+        return Err(Status::failed_precondition(format!(
+            "provider profile declares strategy '{}' for {credential_key}, not '{strategy_name}'",
+            crate::provider_refresh::refresh_strategy_name(refresh_defaults.strategy as i32)
+        )));
+    }
+    if credential_key != expected_primary {
+        return Err(Status::failed_precondition(format!(
+            "strategy '{strategy_name}' requires credential_key {expected_primary}, got {credential_key}"
+        )));
+    }
+    let (required_outputs, _optional_outputs) = strategy_output_spec(strategy);
+    for output in required_outputs {
+        let expected_env = strategy_output_env_key(strategy, output).unwrap_or_default();
+        if additional_output_keys.get(*output).map(String::as_str) != Some(expected_env) {
+            return Err(Status::failed_precondition(format!(
+                "strategy '{strategy_name}' requires profile additional output '{output}' bound to {expected_env}"
+            )));
+        }
+    }
+    Ok(())
 }
 
 fn validate_refresh_material(
@@ -2121,6 +2170,12 @@ pub(super) async fn handle_configure_provider_refresh(
     }
     let refresh_defaults =
         provider_refresh_defaults(state.store.as_ref(), &provider, credential_key).await?;
+    validate_strategy_profile_binding(
+        strategy,
+        credential_key,
+        refresh_defaults.as_ref(),
+        &additional_output_keys,
+    )?;
     validate_refresh_material(&request.material, refresh_defaults.as_ref())?;
     let material_scopes = crate::provider_refresh::material_scopes(&request.material);
     let token_url = refresh_defaults
@@ -6371,6 +6426,134 @@ mod tests {
             stored.additional_output_keys.get("session_token"),
             Some(&"AWS_SESSION_TOKEN".to_string())
         );
+    }
+
+    #[tokio::test]
+    async fn configure_aws_sts_requires_profile_declaring_the_refresh() {
+        use crate::grpc::StoredSettingValue;
+        use crate::grpc::StoredSettings;
+        use crate::grpc::policy::save_global_settings;
+
+        let state = test_server_state().await;
+        let global_settings = StoredSettings {
+            revision: 1,
+            settings: std::iter::once((
+                openshell_core::settings::PROVIDERS_V2_ENABLED_KEY.to_string(),
+                StoredSettingValue::Bool(true),
+            ))
+            .collect(),
+            ..Default::default()
+        };
+        save_global_settings(state.store.as_ref(), &global_settings)
+            .await
+            .unwrap();
+
+        // A generic provider has no profile, so it declares no STS refresh
+        // binding. STS must not be configurable against it.
+        create_provider_record(
+            state.store.as_ref(),
+            Provider {
+                metadata: Some(openshell_core::proto::datamodel::v1::ObjectMeta {
+                    id: String::new(),
+                    name: "generic-no-profile".to_string(),
+                    created_at_ms: 0,
+                    labels: HashMap::new(),
+                    resource_version: 0,
+                }),
+                r#type: "generic".to_string(),
+                credentials: std::iter::once((
+                    "AWS_ACCESS_KEY_ID".to_string(),
+                    "placeholder".to_string(),
+                ))
+                .collect(),
+                config: HashMap::new(),
+                credential_expires_at_ms: HashMap::new(),
+            },
+        )
+        .await
+        .unwrap();
+
+        let err = handle_configure_provider_refresh(
+            &state,
+            Request::new(ConfigureProviderRefreshRequest {
+                provider: "generic-no-profile".to_string(),
+                credential_key: "AWS_ACCESS_KEY_ID".to_string(),
+                strategy: ProviderCredentialRefreshStrategy::AwsStsAssumeRole as i32,
+                material: HashMap::from([(
+                    "role_arn".to_string(),
+                    "arn:aws:iam::123456789012:role/Test".to_string(),
+                )]),
+                secret_material_keys: Vec::new(),
+                expires_at_ms: None,
+            }),
+        )
+        .await
+        .unwrap_err();
+
+        assert_eq!(err.code(), Code::FailedPrecondition);
+        assert!(err.message().contains("provider profile"));
+    }
+
+    #[tokio::test]
+    async fn configure_aws_sts_rejects_non_canonical_credential_key() {
+        use crate::grpc::StoredSettingValue;
+        use crate::grpc::StoredSettings;
+        use crate::grpc::policy::save_global_settings;
+
+        let state = test_server_state().await;
+        let global_settings = StoredSettings {
+            revision: 1,
+            settings: std::iter::once((
+                openshell_core::settings::PROVIDERS_V2_ENABLED_KEY.to_string(),
+                StoredSettingValue::Bool(true),
+            ))
+            .collect(),
+            ..Default::default()
+        };
+        save_global_settings(state.store.as_ref(), &global_settings)
+            .await
+            .unwrap();
+
+        create_provider_record(
+            state.store.as_ref(),
+            Provider {
+                metadata: Some(openshell_core::proto::datamodel::v1::ObjectMeta {
+                    id: String::new(),
+                    name: "aws-wrong-key".to_string(),
+                    created_at_ms: 0,
+                    labels: HashMap::new(),
+                    resource_version: 0,
+                }),
+                r#type: "aws".to_string(),
+                credentials: HashMap::new(),
+                config: HashMap::new(),
+                credential_expires_at_ms: HashMap::new(),
+            },
+        )
+        .await
+        .unwrap();
+
+        // AWS_SECRET_ACCESS_KEY is a co-managed output, not the STS primary. The
+        // profile declares no refresh on it, so STS cannot be pinned there.
+        let err = handle_configure_provider_refresh(
+            &state,
+            Request::new(ConfigureProviderRefreshRequest {
+                provider: "aws-wrong-key".to_string(),
+                credential_key: "AWS_SECRET_ACCESS_KEY".to_string(),
+                strategy: ProviderCredentialRefreshStrategy::AwsStsAssumeRole as i32,
+                material: HashMap::from([(
+                    "role_arn".to_string(),
+                    "arn:aws:iam::123456789012:role/Test".to_string(),
+                )]),
+                secret_material_keys: Vec::new(),
+                expires_at_ms: None,
+            }),
+        )
+        .await
+        .unwrap_err();
+
+        assert_eq!(err.code(), Code::FailedPrecondition);
+        assert!(err.message().contains("AWS_ACCESS_KEY_ID"));
     }
 
     #[tokio::test]

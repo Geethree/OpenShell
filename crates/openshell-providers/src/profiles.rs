@@ -562,9 +562,10 @@ pub fn is_gateway_mintable_strategy(strategy: ProviderCredentialRefreshStrategy)
 }
 
 /// Semantic output ids a refresh strategy can produce **in addition** to its
-/// primary credential, split into required and optional. Drives
-/// `additional_outputs` validation. Strategies not listed here produce only a
-/// single (primary) credential and reject any `additional_outputs`.
+/// primary credential, split into required and optional.
+///
+/// Drives `additional_outputs` validation. Strategies not listed here produce
+/// only a single (primary) credential and reject any `additional_outputs`.
 #[must_use]
 pub fn strategy_output_spec(
     strategy: ProviderCredentialRefreshStrategy,
@@ -578,8 +579,10 @@ pub fn strategy_output_spec(
 }
 
 /// Expected primary env key for strategies that constrain it, or `None` when the
-/// strategy accepts any caller-chosen primary key. AWS `SigV4` signing looks up
-/// `AWS_ACCESS_KEY_ID` by name, so STS pins the primary key.
+/// strategy accepts any caller-chosen primary key.
+///
+/// AWS `SigV4` signing looks up `AWS_ACCESS_KEY_ID` by name, so STS pins the
+/// primary key.
 #[must_use]
 pub fn strategy_primary_env_key(
     strategy: ProviderCredentialRefreshStrategy,
