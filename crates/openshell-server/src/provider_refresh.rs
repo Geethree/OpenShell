@@ -701,6 +701,9 @@ async fn mint_aws_sts_assume_role(
     // Explicit source credentials are all-or-nothing. A lone key must not
     // silently fall through to the gateway's ambient identity (CWE-20): the
     // caller asked for a specific principal, so an incomplete pair is an error.
+    // An optional session token supports temporary source credentials (SSO or a
+    // prior AssumeRole); it requires the access/secret pair.
+    let session_token = material_value(&state.material, &["aws_session_token"]);
     match (
         material_value(&state.material, &["aws_access_key_id"]),
         material_value(&state.material, &["aws_secret_access_key"]),
@@ -709,11 +712,16 @@ async fn mint_aws_sts_assume_role(
             let creds = aws_sdk_sts::config::Credentials::new(
                 access_key,
                 secret_key,
-                None,
+                session_token,
                 None,
                 "openshell-provider-refresh",
             );
             config_loader = config_loader.credentials_provider(creds);
+        }
+        (None, None) if session_token.is_some() => {
+            return Err(Status::invalid_argument(
+                "aws_session_token requires aws_access_key_id and aws_secret_access_key",
+            ));
         }
         (None, None) => {}
         _ => {
@@ -1836,6 +1844,148 @@ mod tests {
             let _ = self.release.lock().unwrap().recv();
             ResponseTemplate::new(200).set_body_string(self.body.clone())
         }
+    }
+
+    #[tokio::test]
+    async fn aws_sts_mint_accepts_session_token_with_source_pair() {
+        let mock_server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(body_string_contains("Action=AssumeRole"))
+            .respond_with(ResponseTemplate::new(200).set_body_string(
+                r#"<AssumeRoleResponse xmlns="https://sts.amazonaws.com/doc/2011-06-15/">
+  <AssumeRoleResult>
+    <Credentials>
+      <AccessKeyId>ASIAMOCKKEY</AccessKeyId>
+      <SecretAccessKey>MockSecretAccessKey123</SecretAccessKey>
+      <SessionToken>MockSessionTokenXYZ</SessionToken>
+      <Expiration>2099-01-01T00:00:00Z</Expiration>
+    </Credentials>
+  </AssumeRoleResult>
+</AssumeRoleResponse>"#,
+            ))
+            .mount(&mock_server)
+            .await;
+
+        let store = test_store().await;
+        crate::grpc::policy::set_global_bool_setting_for_test(
+            &store,
+            openshell_core::settings::PROVIDERS_V2_ENABLED_KEY,
+            true,
+        )
+        .await
+        .unwrap();
+        let prov = provider("aws-sts-session", "aws");
+        store.put_message(&prov).await.unwrap();
+
+        // Temporary source credentials: access key + secret + session token.
+        let state = new_refresh_state(
+            &prov,
+            "AWS_ACCESS_KEY_ID",
+            NewRefreshStateConfig {
+                additional_output_keys: HashMap::from([
+                    (
+                        "secret_access_key".to_string(),
+                        "AWS_SECRET_ACCESS_KEY".to_string(),
+                    ),
+                    ("session_token".to_string(), "AWS_SESSION_TOKEN".to_string()),
+                ]),
+                strategy: ProviderCredentialRefreshStrategy::AwsStsAssumeRole,
+                material: HashMap::from([
+                    (
+                        "role_arn".to_string(),
+                        "arn:aws:iam::123456789012:role/TestRole".to_string(),
+                    ),
+                    ("aws_access_key_id".to_string(), "ASIASOURCEKEY".to_string()),
+                    (
+                        "aws_secret_access_key".to_string(),
+                        "SourceSecretKey".to_string(),
+                    ),
+                    (
+                        "aws_session_token".to_string(),
+                        "SourceSessionToken".to_string(),
+                    ),
+                    ("sts_endpoint_url".to_string(), mock_server.uri()),
+                ]),
+                secret_material_keys: vec![
+                    "aws_secret_access_key".to_string(),
+                    "aws_session_token".to_string(),
+                ],
+                expires_at_ms: 0,
+                token_url: String::new(),
+                scopes: Vec::new(),
+                refresh_before_seconds: 300,
+                max_lifetime_seconds: 3600,
+            },
+        )
+        .unwrap();
+        put_refresh_state(&store, &state).await.unwrap();
+
+        let refreshed = refresh_provider_credential(&store, "aws-sts-session", "AWS_ACCESS_KEY_ID")
+            .await
+            .unwrap();
+        assert_eq!(refreshed.status, "refreshed");
+        let stored = store
+            .get_message_by_name::<Provider>("aws-sts-session")
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            stored.credentials.get("AWS_ACCESS_KEY_ID"),
+            Some(&"ASIAMOCKKEY".to_string())
+        );
+    }
+
+    #[tokio::test]
+    async fn aws_sts_mint_rejects_session_token_without_source_pair() {
+        let store = test_store().await;
+        crate::grpc::policy::set_global_bool_setting_for_test(
+            &store,
+            openshell_core::settings::PROVIDERS_V2_ENABLED_KEY,
+            true,
+        )
+        .await
+        .unwrap();
+        let prov = provider("aws-sts-lonesession", "aws");
+        store.put_message(&prov).await.unwrap();
+
+        let state = new_refresh_state(
+            &prov,
+            "AWS_ACCESS_KEY_ID",
+            NewRefreshStateConfig {
+                additional_output_keys: HashMap::from([
+                    (
+                        "secret_access_key".to_string(),
+                        "AWS_SECRET_ACCESS_KEY".to_string(),
+                    ),
+                    ("session_token".to_string(), "AWS_SESSION_TOKEN".to_string()),
+                ]),
+                strategy: ProviderCredentialRefreshStrategy::AwsStsAssumeRole,
+                material: HashMap::from([
+                    (
+                        "role_arn".to_string(),
+                        "arn:aws:iam::123456789012:role/TestRole".to_string(),
+                    ),
+                    (
+                        "aws_session_token".to_string(),
+                        "SourceSessionToken".to_string(),
+                    ),
+                ]),
+                secret_material_keys: vec!["aws_session_token".to_string()],
+                expires_at_ms: 0,
+                token_url: String::new(),
+                scopes: Vec::new(),
+                refresh_before_seconds: 300,
+                max_lifetime_seconds: 3600,
+            },
+        )
+        .unwrap();
+        put_refresh_state(&store, &state).await.unwrap();
+
+        let err = refresh_provider_credential(&store, "aws-sts-lonesession", "AWS_ACCESS_KEY_ID")
+            .await
+            .unwrap_err();
+        assert_eq!(err.code(), tonic::Code::InvalidArgument);
+        assert!(err.message().contains("aws_session_token requires"));
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

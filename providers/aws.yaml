@@ -47,6 +47,10 @@ credentials:
           description: Long-lived IAM secret key (only needed if gateway lacks ambient AWS credentials)
           required: false
           secret: true
+        - name: aws_session_token
+          description: Session token for temporary source credentials (SSO or a prior AssumeRole); requires the access/secret pair
+          required: false
+          secret: true
   - name: secret_access_key
     description: AWS secret access key (co-managed with access_key_id)
     env_vars: [AWS_SECRET_ACCESS_KEY]

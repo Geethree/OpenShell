@@ -218,6 +218,10 @@ Pass the long-lived secret with `--secret-material-env` so the CLI reads it
 from its own environment instead of expanding it into a process argument,
 where it would be visible in the host process table.
 
+For temporary source credentials (AWS SSO or a prior `AssumeRole`), also pass a
+session token with `--secret-material-env aws_session_token=AWS_SESSION_TOKEN`.
+It requires the `aws_access_key_id` and `aws_secret_access_key` pair.
+
 Use the generic `aws` profile type for multi-service access and scope endpoints
 via sandbox network policy. Use `aws-s3` for S3-specific endpoint rules.
 
