@@ -2158,6 +2158,14 @@ pub(super) async fn handle_configure_provider_refresh(
         ));
     }
 
+    // Serialize the reserve-then-persist sequence against other configurations
+    // and sandbox mutations. The collision validation below and the refresh-state
+    // persist further down are otherwise separate steps: two concurrent
+    // configures of providers attached to the same sandbox could each pass
+    // validation before either persisted and both reserve the same key (CWE-362).
+    // This is the same guard sandbox create/attach and profile changes take.
+    let _sandbox_sync_guard = state.compute.sandbox_sync_guard().await;
+
     let provider = state
         .store
         .get_message_by_name::<Provider>(provider_name)
@@ -7083,6 +7091,97 @@ mod tests {
 
         assert_eq!(err.code(), Code::FailedPrecondition);
         assert!(err.message().contains("AWS_SECRET_ACCESS_KEY"));
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn concurrent_configure_aws_sts_reserves_key_exactly_once() {
+        use crate::grpc::policy::set_global_bool_setting_for_test;
+
+        let state = test_server_state().await;
+        set_global_bool_setting_for_test(
+            state.store.as_ref(),
+            openshell_core::settings::PROVIDERS_V2_ENABLED_KEY,
+            true,
+        )
+        .await
+        .unwrap();
+
+        for name in ["aws-a", "aws-b"] {
+            create_provider_record(
+                state.store.as_ref(),
+                Provider {
+                    metadata: Some(openshell_core::proto::datamodel::v1::ObjectMeta {
+                        id: String::new(),
+                        name: name.to_string(),
+                        created_at_ms: 0,
+                        labels: HashMap::new(),
+                        resource_version: 0,
+                    }),
+                    r#type: "aws".to_string(),
+                    credentials: HashMap::new(),
+                    config: HashMap::new(),
+                    credential_expires_at_ms: HashMap::new(),
+                },
+            )
+            .await
+            .unwrap();
+        }
+
+        // Both providers are attached to the same sandbox, so their minted AWS
+        // credential env keys share a namespace and cannot both be reserved.
+        state
+            .store
+            .put_message(&Sandbox {
+                metadata: Some(openshell_core::proto::datamodel::v1::ObjectMeta {
+                    id: "sandbox-concurrent-configure".to_string(),
+                    name: "concurrent-configure".to_string(),
+                    created_at_ms: 1,
+                    labels: HashMap::new(),
+                    resource_version: 0,
+                }),
+                spec: Some(SandboxSpec {
+                    providers: vec!["aws-a".to_string(), "aws-b".to_string()],
+                    ..SandboxSpec::default()
+                }),
+                ..Default::default()
+            })
+            .await
+            .unwrap();
+
+        let configure = |provider: &str| {
+            Request::new(ConfigureProviderRefreshRequest {
+                provider: provider.to_string(),
+                credential_key: "AWS_ACCESS_KEY_ID".to_string(),
+                strategy: ProviderCredentialRefreshStrategy::AwsStsAssumeRole as i32,
+                material: HashMap::from([(
+                    "role_arn".to_string(),
+                    "arn:aws:iam::123456789012:role/Test".to_string(),
+                )]),
+                secret_material_keys: Vec::new(),
+                expires_at_ms: None,
+            })
+        };
+
+        let (result_a, result_b) = tokio::join!(
+            handle_configure_provider_refresh(&state, configure("aws-a")),
+            handle_configure_provider_refresh(&state, configure("aws-b")),
+        );
+
+        // Exactly one configuration wins; the other is rejected as a collision
+        // rather than both reserving the same key.
+        let ok_count = [&result_a, &result_b].iter().filter(|r| r.is_ok()).count();
+        assert_eq!(
+            ok_count,
+            1,
+            "exactly one concurrent configure should reserve the key; got a={:?} b={:?}",
+            result_a.as_ref().map(|_| ()),
+            result_b.as_ref().map(|_| ())
+        );
+        let err = [result_a, result_b]
+            .into_iter()
+            .find_map(Result::err)
+            .expect("one configure must fail");
+        assert_eq!(err.code(), Code::FailedPrecondition);
     }
 
     fn google_cloud_provider(config: HashMap<String, String>) -> Provider {
