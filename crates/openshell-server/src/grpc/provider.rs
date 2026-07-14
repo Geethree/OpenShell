@@ -2351,16 +2351,31 @@ pub(super) async fn handle_delete_provider_refresh(
     )
     .await?;
 
-    let refresh_owned_expiry = existing_refresh_state
-        .as_ref()
-        .is_some_and(|refresh_state| {
-            refresh_state.expires_at_ms > 0
-                && provider
-                    .credential_expires_at_ms
-                    .get(credential_key)
-                    .is_some_and(|expires_at_ms| *expires_at_ms == refresh_state.expires_at_ms)
-        });
-    if refresh_owned_expiry {
+    // A refresh co-manages the expiry of its primary credential and every pinned
+    // additional output. Clear each one this refresh owned (its stored expiry
+    // still matches the refresh's), but leave independently updated expiries in
+    // place. Doing it in one provider update keeps the record consistent.
+    let mut cleared_expiries = std::collections::HashMap::new();
+    if let Some(refresh_state) = existing_refresh_state.as_ref()
+        && refresh_state.expires_at_ms > 0
+    {
+        let owned_keys = std::iter::once(credential_key).chain(
+            refresh_state
+                .additional_output_keys
+                .values()
+                .map(String::as_str),
+        );
+        for key in owned_keys {
+            if provider
+                .credential_expires_at_ms
+                .get(key)
+                .is_some_and(|expires_at_ms| *expires_at_ms == refresh_state.expires_at_ms)
+            {
+                cleared_expiries.insert(key.to_string(), 0);
+            }
+        }
+    }
+    if !cleared_expiries.is_empty() {
         let updated = Provider {
             metadata: Some(openshell_core::proto::datamodel::v1::ObjectMeta {
                 id: String::new(),
@@ -2372,10 +2387,7 @@ pub(super) async fn handle_delete_provider_refresh(
             r#type: String::new(),
             credentials: std::collections::HashMap::new(),
             config: std::collections::HashMap::new(),
-            credential_expires_at_ms: std::collections::HashMap::from([(
-                credential_key.to_string(),
-                0,
-            )]),
+            credential_expires_at_ms: cleared_expiries,
         };
         update_provider_record(state.store.as_ref(), updated).await?;
     }
@@ -4008,6 +4020,116 @@ mod tests {
                 .credential_expires_at_ms
                 .get("MS_GRAPH_ACCESS_TOKEN"),
             Some(&manual_expires_at_ms)
+        );
+    }
+
+    #[tokio::test]
+    async fn delete_aws_sts_refresh_clears_all_pinned_output_expiries() {
+        use crate::grpc::policy::set_global_bool_setting_for_test;
+
+        let state = test_server_state().await;
+        set_global_bool_setting_for_test(
+            state.store.as_ref(),
+            openshell_core::settings::PROVIDERS_V2_ENABLED_KEY,
+            true,
+        )
+        .await
+        .unwrap();
+
+        create_provider_record(
+            state.store.as_ref(),
+            Provider {
+                metadata: Some(openshell_core::proto::datamodel::v1::ObjectMeta {
+                    id: String::new(),
+                    name: "aws-delete".to_string(),
+                    created_at_ms: 0,
+                    labels: HashMap::new(),
+                    resource_version: 0,
+                }),
+                r#type: "aws".to_string(),
+                credentials: HashMap::new(),
+                config: HashMap::new(),
+                credential_expires_at_ms: HashMap::new(),
+            },
+        )
+        .await
+        .unwrap();
+
+        let refresh_expires_at_ms = crate::persistence::current_time_ms() + 60_000;
+        handle_configure_provider_refresh(
+            &state,
+            Request::new(ConfigureProviderRefreshRequest {
+                provider: "aws-delete".to_string(),
+                credential_key: "AWS_ACCESS_KEY_ID".to_string(),
+                strategy: ProviderCredentialRefreshStrategy::AwsStsAssumeRole as i32,
+                material: HashMap::from([(
+                    "role_arn".to_string(),
+                    "arn:aws:iam::123456789012:role/Test".to_string(),
+                )]),
+                secret_material_keys: Vec::new(),
+                expires_at_ms: Some(refresh_expires_at_ms),
+            }),
+        )
+        .await
+        .unwrap();
+
+        // Simulate a completed mint: the primary and secret share the refresh's
+        // expiry (refresh-owned), while the session token was independently
+        // updated to a later value that must survive the delete.
+        let independent_expires_at_ms = refresh_expires_at_ms + 120_000;
+        update_provider_record(
+            state.store.as_ref(),
+            Provider {
+                metadata: Some(openshell_core::proto::datamodel::v1::ObjectMeta {
+                    id: String::new(),
+                    name: "aws-delete".to_string(),
+                    created_at_ms: 0,
+                    labels: HashMap::new(),
+                    resource_version: 0,
+                }),
+                r#type: String::new(),
+                credentials: HashMap::new(),
+                config: HashMap::new(),
+                credential_expires_at_ms: HashMap::from([
+                    ("AWS_SECRET_ACCESS_KEY".to_string(), refresh_expires_at_ms),
+                    ("AWS_SESSION_TOKEN".to_string(), independent_expires_at_ms),
+                ]),
+            },
+        )
+        .await
+        .unwrap();
+
+        handle_delete_provider_refresh(
+            &state,
+            Request::new(DeleteProviderRefreshRequest {
+                provider: "aws-delete".to_string(),
+                credential_key: "AWS_ACCESS_KEY_ID".to_string(),
+            }),
+        )
+        .await
+        .unwrap();
+
+        let provider = state
+            .store
+            .get_message_by_name::<Provider>("aws-delete")
+            .await
+            .unwrap()
+            .unwrap();
+        // Refresh-owned expiries for the primary and secret are cleared.
+        assert!(
+            !provider
+                .credential_expires_at_ms
+                .contains_key("AWS_ACCESS_KEY_ID")
+        );
+        assert!(
+            !provider
+                .credential_expires_at_ms
+                .contains_key("AWS_SECRET_ACCESS_KEY")
+        );
+        // The independently updated session-token expiry is preserved.
+        assert_eq!(
+            provider.credential_expires_at_ms.get("AWS_SESSION_TOKEN"),
+            Some(&independent_expires_at_ms)
         );
     }
 
