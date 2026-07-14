@@ -158,9 +158,16 @@ The status should show `refreshed` with an expiry ~1 hour from now.
 
 ### Using boto3 (Python)
 
+boto3 is not in the base sandbox image, and the `aws-s3` profile allows only S3
+egress. Attach the built-in `pypi` profile so `pip` can reach PyPI (or bake
+boto3 into a custom sandbox image):
+
 ```shell
+openshell provider create --name pypi --type pypi --runtime-credentials
+
 openshell sandbox create --name s3-smoke \
   --provider s3-test \
+  --provider pypi \
   -- bash -c '
 export AWS_CA_BUNDLE=/etc/openshell-tls/ca-bundle.pem
 pip install boto3 -q 2>&1 | tail -1
@@ -249,8 +256,10 @@ in the environment.
 ## 6. Clean up
 
 ```shell
-# Delete the sandbox
+# Delete the sandboxes and the pypi provider
 openshell sandbox delete s3-smoke
+openshell sandbox delete s3-curl
+openshell provider delete pypi
 
 # Delete AWS resources
 aws s3 rb "s3://${BUCKET}" --force
