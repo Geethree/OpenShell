@@ -211,9 +211,12 @@ openshell provider refresh configure my-aws \
   --strategy aws-sts-assume-role \
   --material role_arn="arn:aws:iam::123456789012:role/SandboxS3Writer" \
   --material aws_access_key_id="$AWS_ACCESS_KEY_ID" \
-  --material aws_secret_access_key="$AWS_SECRET_ACCESS_KEY" \
-  --secret-material-key aws_secret_access_key
+  --secret-material-env aws_secret_access_key=AWS_SECRET_ACCESS_KEY
 ```
+
+Pass the long-lived secret with `--secret-material-env` so the CLI reads it
+from its own environment instead of expanding it into a process argument,
+where it would be visible in the host process table.
 
 Use the generic `aws` profile type for multi-service access and scope endpoints
 via sandbox network policy. Use `aws-s3` for S3-specific endpoint rules.
