@@ -209,16 +209,25 @@ Select a cross-build platform explicitly:
 
 ```bash
 bazel build //crates/openshell-cli:openshell \
-  --platforms=//:linux_aarch64_musl
+  --platforms=//bazel/platforms:linux_aarch64_musl
 
 bazel build //crates/openshell-server:openshell-gateway \
-  --platforms=//:linux_x86_64_gnu.2.28
+  --platforms=//bazel/platforms:linux_x86_64_gnu.2.28
 ```
 
 The first build compiles and caches the source-built native dependencies,
 including Z3 and libclang, so it takes substantially longer than later builds.
 See `architecture/build.md` for the complete platform labels and component
 boundaries.
+
+NVIDIA developers can execute the same graph on the DCA build farm by adding
+`--config=rbe`. The config defaults to Linux x86-64 GNU; select another target
+explicitly, for example:
+
+```bash
+bazel build --config=rbe //crates/openshell-sandbox:openshell-sandbox \
+  --platforms=//bazel/platforms:linux_aarch64_musl
+```
 
 ## Main Tasks
 

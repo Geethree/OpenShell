@@ -73,7 +73,16 @@ crate.annotation(
         "@z3//:z3_h",
     ],
     build_script_env = {
-        "BINDGEN_EXTRA_CLANG_ARGS": "-Xclang -internal-isystem -Xclang $(location @llvm//:builtin_resource_dir)/include -isystem $(location @@//:target_system_headers)",
+        # Keep libclang away from the execution host's /usr/include. This is
+        # required when, for example, macOS bindings are generated on a Linux
+        # remote worker. bindgen gives these target-specific values precedence
+        # over its generic BINDGEN_EXTRA_CLANG_ARGS variable.
+        "BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_darwin": "-nostdinc -Xclang -internal-isystem -Xclang $(location @llvm//:builtin_resource_dir)/include -isysroot $(location @@//:target_system_headers) -isystem $(location @@//:target_system_headers)/usr/include",
+        "BINDGEN_EXTRA_CLANG_ARGS_aarch64_unknown_linux_gnu": "-nostdinc -Xclang -internal-isystem -Xclang $(location @llvm//:builtin_resource_dir)/include -isystem $(location @@//:target_system_headers)",
+        "BINDGEN_EXTRA_CLANG_ARGS_aarch64_unknown_linux_musl": "-nostdinc -Xclang -internal-isystem -Xclang $(location @llvm//:builtin_resource_dir)/include -isystem $(location @@//:target_system_headers)",
+        "BINDGEN_EXTRA_CLANG_ARGS_x86_64_apple_darwin": "-nostdinc -Xclang -internal-isystem -Xclang $(location @llvm//:builtin_resource_dir)/include -isysroot $(location @@//:target_system_headers) -isystem $(location @@//:target_system_headers)/usr/include",
+        "BINDGEN_EXTRA_CLANG_ARGS_x86_64_unknown_linux_gnu": "-nostdinc -Xclang -internal-isystem -Xclang $(location @llvm//:builtin_resource_dir)/include -isystem $(location @@//:target_system_headers)",
+        "BINDGEN_EXTRA_CLANG_ARGS_x86_64_unknown_linux_musl": "-nostdinc -Xclang -internal-isystem -Xclang $(location @llvm//:builtin_resource_dir)/include -isystem $(location @@//:target_system_headers)",
         # The @z3 cc_library already propagates hermetic LLVM's selected C++
         # runtime. Suppress z3-sys's target-name heuristic, which otherwise
         # requests libstdc++ for Linux even though these platforms use libc++.

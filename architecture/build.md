@@ -62,18 +62,24 @@ The workspace defines these target platforms:
 
 | Platform label | Rust target | Native ABI |
 |---|---|---|
-| `//:linux_x86_64_musl` | `x86_64-unknown-linux-musl` | musl |
-| `//:linux_aarch64_musl` | `aarch64-unknown-linux-musl` | musl |
-| `//:linux_x86_64_gnu` | `x86_64-unknown-linux-gnu` | default glibc |
-| `//:linux_aarch64_gnu` | `aarch64-unknown-linux-gnu` | default glibc |
-| `//:linux_x86_64_gnu.2.28` | `x86_64-unknown-linux-gnu` | glibc 2.28 |
-| `//:linux_aarch64_gnu.2.28` | `aarch64-unknown-linux-gnu` | glibc 2.28 |
-| `//:macos_aarch64` | `aarch64-apple-darwin` | macOS arm64 |
-| `//:macos_x86_64` | `x86_64-apple-darwin` | macOS x86-64 |
+| `//bazel/platforms:linux_x86_64_musl` | `x86_64-unknown-linux-musl` | musl |
+| `//bazel/platforms:linux_aarch64_musl` | `aarch64-unknown-linux-musl` | musl |
+| `//bazel/platforms:linux_x86_64_gnu` | `x86_64-unknown-linux-gnu` | default glibc |
+| `//bazel/platforms:linux_aarch64_gnu` | `aarch64-unknown-linux-gnu` | default glibc |
+| `//bazel/platforms:linux_x86_64_gnu.2.28` | `x86_64-unknown-linux-gnu` | glibc 2.28 |
+| `//bazel/platforms:linux_aarch64_gnu.2.28` | `aarch64-unknown-linux-gnu` | glibc 2.28 |
+| `//bazel/platforms:macos_aarch64` | `aarch64-apple-darwin` | macOS arm64 |
+| `//bazel/platforms:macos_x86_64` | `x86_64-apple-darwin` | macOS x86-64 |
 
 The glibc 2.28 platforms share Rust's GNU target triples with the default-glibc
 platforms. The distinct LLVM platform constraint selects the older sysroot and
 enforces the ABI floor for native dependencies and the final link.
+
+The platform definitions live together under `//bazel/platforms`. NVIDIA
+developers can add `--config=rbe` to execute builds on the DCA build farm. The
+RBE config defaults both the target and execution platform to Linux x86-64 GNU.
+Callers can override the target with any platform in the matrix; actions still
+execute on Linux x86-64 workers through the hermetic cross-toolchains.
 
 Matrix validation follows the release component boundaries: CLI and supervisor
 targets build on Linux musl and default GNU platforms, gateway and VM-driver

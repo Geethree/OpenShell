@@ -9,3 +9,6 @@ common --repo_env=BAZEL_NO_APPLE_CPP_TOOLCHAIN=1
 # libgcc_s compatibility surface when linking through the LLVM toolchain.
 common --@rules_cc//cc/toolchains/args/archiver_flags:use_libtool_on_macos=False
 common --@llvm//config:experimental_stub_libgcc_s
+
+# NVIDIA developers can opt into DCA remote execution with --config=rbe.
+try-import %workspace%/.bazelrc.remote

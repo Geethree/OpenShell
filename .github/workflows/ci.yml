@@ -26,42 +26,42 @@ jobs:
           bazel build
           //crates/openshell-cli:openshell
           //crates/openshell-sandbox:openshell-sandbox
-          --platforms=//:linux_x86_64_musl
+          --platforms=//bazel/platforms:linux_x86_64_musl
 
       - name: Build (linux arm64 musl)
         run: >-
           bazel build
           //crates/openshell-cli:openshell
           //crates/openshell-sandbox:openshell-sandbox
-          --platforms=//:linux_aarch64_musl
+          --platforms=//bazel/platforms:linux_aarch64_musl
 
       - name: Build (linux x86-64 gnu)
         run: >-
           bazel build
           //crates/openshell-cli:openshell
           //crates/openshell-sandbox:openshell-sandbox
-          --platforms=//:linux_x86_64_gnu
+          --platforms=//bazel/platforms:linux_x86_64_gnu
 
       - name: Build (linux arm64 gnu)
         run: >-
           bazel build
           //crates/openshell-cli:openshell
           //crates/openshell-sandbox:openshell-sandbox
-          --platforms=//:linux_aarch64_gnu
+          --platforms=//bazel/platforms:linux_aarch64_gnu
 
       - name: Build (linux x86-64 gnu.2.28)
         run: >-
           bazel build
           //crates/openshell-server:openshell-gateway
           //crates/openshell-driver-vm:openshell-driver-vm
-          --platforms=//:linux_x86_64_gnu.2.28
+          --platforms=//bazel/platforms:linux_x86_64_gnu.2.28
 
       - name: Build (linux arm64 gnu.2.28)
         run: >-
           bazel build
           //crates/openshell-server:openshell-gateway
           //crates/openshell-driver-vm:openshell-driver-vm
-          --platforms=//:linux_aarch64_gnu.2.28
+          --platforms=//bazel/platforms:linux_aarch64_gnu.2.28
 
   bazel-macos:
     runs-on: macos-latest-xlarge
@@ -80,7 +80,7 @@ jobs:
           //crates/openshell-cli:openshell
           //crates/openshell-server:openshell-gateway
           //crates/openshell-driver-vm:openshell-driver-vm
-          --platforms=//:macos_aarch64
+          --platforms=//bazel/platforms:macos_aarch64
 
       - name: Build (macOS x86-64)
         run: >-
@@ -88,4 +88,4 @@ jobs:
           //crates/openshell-cli:openshell
           //crates/openshell-server:openshell-gateway
           //crates/openshell-driver-vm:openshell-driver-vm
-          --platforms=//:macos_x86_64
+          --platforms=//bazel/platforms:macos_x86_64
