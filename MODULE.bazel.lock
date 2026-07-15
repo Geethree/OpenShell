@@ -291,6 +291,19 @@
   },
   "selectedYankedVersions": {},
   "moduleExtensions": {
+    "//bazel:release_version.bzl%release_version": {
+      "general": {
+        "bzlTransitiveDigest": "WyBLORZdB6a1v5duYl6G50i3SLomU19mSU4vpY7fitg=",
+        "usagesDigest": "KXod4ka9+A7H/rD6mZiGAIU58UVca7sBxH+VllsaFs4=",
+        "recordedInputs": [],
+        "generatedRepoSpecs": {
+          "openshell_release_version": {
+            "repoRuleId": "@@//bazel:release_version.bzl%_release_version_repository",
+            "attributes": {}
+          }
+        }
+      }
+    },
     "@@aspect_tools_telemetry+//:extension.bzl%telemetry": {
       "general": {
         "bzlTransitiveDigest": "cl5A2O84vDL6Tt+Qga8FCj1DUDGqn+e7ly5rZ+4xvcc=",

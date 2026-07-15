@@ -13,6 +13,9 @@ bazel_dep(name = "rules_cc", version = "0.2.20")
 bazel_dep(name = "rules_multirun", version = "0.13.0")
 bazel_dep(name = "rules_python", version = "2.2.0")
 
+release_version = use_extension("//bazel:release_version.bzl", "release_version")
+use_repo(release_version, "openshell_release_version")
+
 # The rest of the build config lives in bazel/, split by concern.
 include("//bazel:rust.MODULE.bazel")
 

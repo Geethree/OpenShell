@@ -39,7 +39,11 @@ filegroup(
     visibility = ["//visibility:public"],
 )
 
-exports_files(["pyproject.toml"])
+exports_files([
+    "LICENSE",
+    "README.md",
+    "pyproject.toml",
+])
 
 filegroup(
     name = "python_test_data",

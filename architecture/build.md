@@ -198,12 +198,10 @@ do not infer from kube context.
 ## Python Wheel Packaging
 
 The generated protobuf/gRPC stubs under `python/openshell/_proto/` are gitignored
-build outputs of `mise run python:proto`. maturin honors `.gitignore` when
-collecting `python-source` files, so native builds (Linux CI, local
-`pip install .`) would drop them and ship an unimportable wheel. `pyproject.toml`
-pins them back in with `[tool.maturin].include` globs. The release workflows
-install each Linux wheel in a clean image and import `openshell.sandbox` as a
-smoke check.
+build outputs. Maturin honors `.gitignore` when collecting `python-source`
+files, so native builds and `pip install .` need the `[tool.maturin].include`
+globs in `pyproject.toml`. Bazel declares the generated modules as wheel inputs
+directly and does not depend on source-tree generation.
 
 The Bazel graph uses `rules_python` with a hermetic Python 3.13 toolchain and
 uv-generated dependency locks for Linux and macOS on x86-64 and arm64. It does
@@ -212,6 +210,15 @@ generates the protobuf and gRPC modules as declared outputs and rewrites their
 local imports to be package relative. Bazel exposes the SDK as
 `//python:openshell`. The existing pytest suite runs as `//python:tests`; neither
 target depends on stubs generated into the source tree by `mise`.
+
+`//python:wheels_manylinux` cross-builds both Linux wheels with the hermetic
+glibc 2.28 platforms. The outputs use the `py3-none-manylinux_2_28_x86_64` and
+`py3-none-manylinux_2_28_aarch64` tags and include the stripped Bazel-built CLI
+under the wheel's `scripts` data directory. Callers provide the embedded
+binary's SemVer through `OPENSHELL_CARGO_VERSION` and the wheel's PEP 440
+version through `OPENSHELL_PYTHON_VERSION`. The existing release workflows are
+unchanged; the macOS arm64 wheel remains on the Maturin/osxcross packaging
+path.
 
 ## CI and E2E
 

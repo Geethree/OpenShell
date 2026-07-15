@@ -7,6 +7,8 @@
 load("@openshell_pypi//:requirements.bzl", "requirement")
 load("@rules_python//python:defs.bzl", "py_binary")
 
+exports_files(["release_version.bzl"])
+
 py_binary(
     name = "python_proto_generator",
     srcs = ["python_proto_generator.py"],

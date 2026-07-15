@@ -26,8 +26,8 @@ PLATFORMS = {
         ),
         native_test(
             name = "requirements_{}.test".format(name),
-            src = "requirements_{}.update".format(name),
             size = "small",
+            src = "requirements_{}.update".format(name),
         ),
     ]
     for name, platform in PLATFORMS.items()

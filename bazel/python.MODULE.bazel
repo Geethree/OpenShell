@@ -13,7 +13,6 @@ python.toolchain(
 use_repo(python, "python_3_13")
 
 pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
-
 pip.parse(
     download_only = True,
     hub_name = "openshell_pypi",

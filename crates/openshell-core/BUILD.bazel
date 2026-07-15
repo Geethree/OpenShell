@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 load("@crates//:defs.bzl", "all_crate_deps")
+load("@openshell_release_version//:version.bzl", "OPENSHELL_CARGO_VERSION")
 load("@rules_rs//rs:cargo_build_script.bzl", "cargo_build_script")
 load("@rules_rs//rs:rust_library.bzl", "rust_library")
 load("@rules_rs//rs:rust_test.bzl", "rust_test")
@@ -39,7 +40,7 @@ rust_library(
         "test-helpers",
     ],
     edition = "2024",
-    version = "0.0.0",
+    version = OPENSHELL_CARGO_VERSION,
     visibility = ["//visibility:public"],
     deps = all_crate_deps(
         cargo_only = True,
