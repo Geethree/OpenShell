@@ -6,7 +6,9 @@ load("@openshell_release_version//:version.bzl", "OPENSHELL_RPM_RELEASE", "OPENS
 load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
 load("@rules_rs//rs:rust_library.bzl", "rust_library")
 load("@rules_rs//rs:rust_test.bzl", "rust_test")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//bazel/platforms:compatibility.bzl", "windows_target_compatibility")
+load("//bazel/rules/oci:defs.bzl", "oci_binary_image")
 load("//bazel/rules/rpm:defs.bzl", "rpm_subpackage")
 
 WORKSPACE_DEPS = [
@@ -56,6 +58,51 @@ rust_binary(
     ],
 )
 
+oci_binary_image(
+    name = "gateway_image",
+    base = "@openshell_gateway_base//:image",
+    binary = ":openshell-gateway",
+    binary_path = "/usr/local/bin/openshell-gateway",
+    cmd = [
+        "--bind-address",
+        "0.0.0.0",
+        "--port",
+        "8080",
+    ],
+    entrypoint = ["/usr/local/bin/openshell-gateway"],
+    env = {
+        "HOME": "/tmp",
+    },
+    exposed_ports = ["8080/tcp"],
+    labels = {
+        "org.opencontainers.image.source": "https://github.com/NVIDIA/OpenShell",
+        "org.opencontainers.image.title": "OpenShell Gateway",
+    },
+    platforms = {
+        "//bazel/platforms:linux_x86_64_gnu.2.28": "x86_64",
+        "//bazel/platforms:linux_aarch64_gnu.2.28": "aarch64",
+    },
+    tag = "openshell/gateway:dev",
+    user = "1000:1000",
+    visibility = ["//visibility:public"],
+    working_dir = "/app",
+)
+
+sh_binary(
+    name = "gateway_image_run",
+    srcs = ["gateway-image-run.sh"],
+    args = [
+        "$(rlocationpath :gateway_image_load)",
+        "$(rlocationpath //crates/openshell-sandbox:supervisor_image_load)",
+    ],
+    data = [
+        ":gateway_image_load",
+        "//crates/openshell-sandbox:supervisor_image_load",
+    ],
+    tags = ["manual"],
+    visibility = ["//visibility:public"],
+    deps = ["@bazel_tools//tools/bash/runfiles"],
+)
 
 rpm_subpackage(
     name = "gateway_rpm",

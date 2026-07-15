@@ -1,0 +1,13 @@
+diff --git a/apko/private/apko_image.bzl b/apko/private/apko_image.bzl
+index 71195e1..17d080d 100644
+--- a/apko/private/apko_image.bzl
++++ b/apko/private/apko_image.bzl
+@@ -112,7 +112,6 @@ def _impl(ctx):
+         tools = [apko_info.binary],
+         outputs = [output],
+-        use_default_shell_env = True,
+-        execution_requirements = {"no-remote-exec": "1"},
++        use_default_shell_env = False,
+     )
+ 
+     return DefaultInfo(

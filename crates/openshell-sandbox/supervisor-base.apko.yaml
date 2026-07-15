@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+contents:
+  repositories:
+    - https://dl-cdn.alpinelinux.org/alpine/v3.22/main
+    - https://dl-cdn.alpinelinux.org/alpine/v3.22/community
+  packages:
+    - alpine-baselayout
+    - alpine-keys
+    - alpine-release
+    - apk-tools
+    - busybox
+    - busybox-binsh
+    - ca-certificates-bundle
+    - iptables
+    - iptables-legacy
+    - libc-utils
+    - nftables
+    - ssl_client
+
+environment:
+  PATH: /usr/sbin:/sbin:/usr/bin:/bin
+
+archs:
+  - amd64
+  - arm64

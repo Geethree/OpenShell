@@ -11,9 +11,37 @@ bazel_dep(name = "bazel_lib", version = "3.2.2")
 bazel_dep(name = "bazeldnf", version = "v0.99.2-rc1")
 bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "rules_cc", version = "0.2.20")
+bazel_dep(name = "rules_apko", version = "1.5.49")
+bazel_dep(name = "rules_img", version = "0.3.16")
 bazel_dep(name = "rules_multirun", version = "0.13.0")
 bazel_dep(name = "rules_pkg", version = "1.2.0")
 bazel_dep(name = "rules_python", version = "2.2.0")
+bazel_dep(name = "rules_shell", version = "0.6.1")
+
+single_version_override(
+    module_name = "rules_apko",
+    patch_strip = 1,
+    patches = ["//third_party/apko:rules_apko-rbe.patch"],
+    version = "1.5.49",
+)
+
+gateway_base = use_repo_rule("@rules_img//img:pull.bzl", "pull")
+
+gateway_base(
+    name = "openshell_gateway_base",
+    digest = "sha256:e1fd250ce83d94603e9887ec991156a6c26905a6b0001039b7a43699018c0733",
+    layer_handling = "eager",
+    registry = "gcr.io",
+    repository = "distroless/cc-debian13",
+    tag = "nonroot",
+)
+
+supervisor_base = use_extension("@rules_apko//apko:extensions.bzl", "apko")
+supervisor_base.translate_lock(
+    name = "openshell_supervisor_base",
+    lock = "//crates/openshell-sandbox:supervisor-base.apko.lock.json",
+)
+use_repo(supervisor_base, "openshell_supervisor_base")
 
 release_version = use_extension("//bazel:release_version.bzl", "release_version")
 use_repo(release_version, "openshell_release_version")

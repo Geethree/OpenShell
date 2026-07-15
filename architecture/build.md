@@ -117,12 +117,56 @@ inputs. This graph never downloads OpenShell release artifacts and does not use
 
 ## Container Builds
 
-The Docker image pipeline is a two-step flow: build the Rust binary natively
-for the target architecture, then assemble the container image from the
-prebuilt binary. The gateway image is built from `deploy/docker/Dockerfile.gateway`
-and the supervisor image from `deploy/docker/Dockerfile.supervisor`. Neither
-Dockerfile compiles Rust — both copy a staged binary out of
-`deploy/docker/.build/prebuilt-binaries/<arch>/` into the final image.
+The Bazel container graph uses `rules_img` to build a multi-platform OCI index
+beside each packaged binary. Each index contains `linux/amd64` and
+`linux/arm64` manifests. Build the self-contained OCI layout tarballs with:
+
+```shell
+bazel build \
+  //crates/openshell-server:gateway_image_oci_tarball \
+  //crates/openshell-sandbox:supervisor_image_oci_tarball \
+  --config=rbe \
+  --remote_download_outputs=toplevel
+```
+
+Load one architecture from either index into the locally available Docker,
+Podman, or containerd daemon. For example, on Apple Silicon:
+
+```shell
+bazel run //crates/openshell-server:gateway_image_load -- --platform linux/arm64
+bazel run //crates/openshell-sandbox:supervisor_image_load -- --platform linux/arm64
+```
+
+Use `linux/amd64` on an x86-64 host. The targets load
+`openshell/gateway:dev` and `openshell/supervisor:dev`, matching the tags used
+by the existing local gateway workflow.
+
+The gateway runner loads both images for the local Docker daemon architecture,
+writes an ephemeral Docker-driver configuration, and starts the gateway with
+the Bazel-built supervisor image:
+
+```shell
+bazel run //crates/openshell-server:gateway_image_run --config=rbe
+```
+
+Set `DOCKER_PLATFORM=linux/amd64` or `DOCKER_PLATFORM=linux/arm64` to override
+host architecture detection. Arguments after `--` are forwarded to the gateway.
+
+The gateway manifests compile and strip `openshell-gateway` under the matching
+glibc 2.28 target platform, then add it to a digest-pinned multi-platform
+`gcr.io/distroless/cc-debian13:nonroot` base. The supervisor manifests compile
+and strip the static musl `openshell-sandbox` binary. Their Alpine 3.22 roots are
+assembled offline from the checked-in APK lock, including `nftables`, `iptables`,
+and `iptables-legacy`. Image assembly and the locked APK root construction are
+remote-execution eligible and reproducible.
+
+The existing Docker image pipeline remains a two-step flow: build the Rust
+binary natively for the target architecture, then assemble the container image
+from the prebuilt binary. The gateway image is built from
+`deploy/docker/Dockerfile.gateway` and the supervisor image from
+`deploy/docker/Dockerfile.supervisor`. Neither Dockerfile compiles Rust — both
+copy a staged binary out of `deploy/docker/.build/prebuilt-binaries/<arch>/`
+into the final image.
 
 Binary staging is driven by `tasks/scripts/stage-prebuilt-binaries.sh`. Gateway
 binaries use `cargo zigbuild` with GNU targets pinned to glibc 2.28, including

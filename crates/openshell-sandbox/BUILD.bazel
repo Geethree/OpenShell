@@ -2,10 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0
 
 load("@crates//:defs.bzl", "all_crate_deps")
+load("@rules_apko//apko:defs.bzl", "apko_image", "apko_lock")
+load("@rules_img//img:convert.bzl", "image_manifest_from_oci_layout")
+load("@rules_img//img:media_types.bzl", "GZIP_LAYER")
 load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
 load("@rules_rs//rs:rust_library.bzl", "rust_library")
 load("@rules_rs//rs:rust_test.bzl", "rust_test")
 load("//bazel/platforms:compatibility.bzl", "windows_target_compatibility")
+load("//bazel/rules/oci:defs.bzl", "oci_binary_image")
 
 WORKSPACE_DEPS = [
     "//crates/openshell-core:openshell_core",
@@ -14,6 +18,46 @@ WORKSPACE_DEPS = [
     "//crates/openshell-supervisor-network:openshell_supervisor_network",
     "//crates/openshell-supervisor-process:openshell_supervisor_process",
 ]
+
+apko_lock(
+    name = "supervisor_base_lock",
+    config = "supervisor-base.apko.yaml",
+    lockfile_name = "supervisor-base.apko.lock.json",
+)
+
+config_setting(
+    name = "supervisor_base_aarch64_config",
+    constraint_values = ["@platforms//cpu:aarch64"],
+)
+
+config_setting(
+    name = "supervisor_base_x86_64_config",
+    constraint_values = ["@platforms//cpu:x86_64"],
+)
+
+apko_image(
+    name = "supervisor_base_oci",
+    architecture = select({
+        ":supervisor_base_aarch64_config": "arm64",
+        ":supervisor_base_x86_64_config": "amd64",
+    }),
+    config = "supervisor-base.apko.yaml",
+    contents = "@openshell_supervisor_base//:contents",
+    tag = "openshell-supervisor-base:latest",
+    tags = ["manual"],
+)
+
+image_manifest_from_oci_layout(
+    name = "supervisor_base",
+    src = ":supervisor_base_oci",
+    architecture = select({
+        ":supervisor_base_aarch64_config": "arm64",
+        ":supervisor_base_x86_64_config": "amd64",
+    }),
+    layers = [GZIP_LAYER],
+    os = "linux",
+    tags = ["manual"],
+)
 
 rust_library(
     name = "openshell_sandbox",
@@ -43,6 +87,28 @@ rust_binary(
     ) + WORKSPACE_DEPS + [
         ":openshell_sandbox",
     ],
+)
+
+oci_binary_image(
+    name = "supervisor_image",
+    base = ":supervisor_base",
+    binary = ":openshell-sandbox",
+    binary_path = "/openshell-sandbox",
+    cmd = [],
+    entrypoint = ["/openshell-sandbox"],
+    labels = {
+        "org.opencontainers.image.source": "https://github.com/NVIDIA/OpenShell",
+        "org.opencontainers.image.title": "OpenShell Supervisor",
+    },
+    mode = "0555",
+    platforms = {
+        "//bazel/platforms:linux_x86_64_musl": "x86_64",
+        "//bazel/platforms:linux_aarch64_musl": "aarch64",
+    },
+    tag = "openshell/supervisor:dev",
+    user = "0:0",
+    visibility = ["//visibility:public"],
+    working_dir = "/",
 )
 
 rust_test(
