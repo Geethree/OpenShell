@@ -1,0 +1,85 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+load("@bazel_skylib//rules:run_binary.bzl", "run_binary")
+load("@openshell_pypi//:requirements.bzl", "requirement")
+load("@rules_python//python:defs.bzl", "py_library", "py_test")
+
+PROTO_MODULES = [
+    "datamodel",
+    "inference",
+    "openshell",
+    "sandbox",
+]
+
+PROTO_OUTPUTS = [
+    "openshell/_proto/{}_pb2.py".format(module)
+    for module in PROTO_MODULES
+] + [
+    "openshell/_proto/{}_pb2.pyi".format(module)
+    for module in PROTO_MODULES
+] + [
+    "openshell/_proto/{}_pb2_grpc.py".format(module)
+    for module in PROTO_MODULES
+]
+
+run_binary(
+    name = "python_protos",
+    srcs = ["//proto:python_protos"],
+    outs = PROTO_OUTPUTS,
+    args = [
+        "--proto-path",
+        "proto",
+        "--output-anchor",
+        "$(execpath //python:openshell/_proto/datamodel_pb2.py)",
+        "proto/datamodel.proto",
+        "proto/inference.proto",
+        "proto/openshell.proto",
+        "proto/sandbox.proto",
+    ],
+    tool = "//bazel:python_proto_generator",
+)
+
+py_library(
+    name = "openshell",
+    srcs = [
+        "openshell/__init__.py",
+        "openshell/_proto/__init__.py",
+        "openshell/sandbox.py",
+        ":python_protos",
+    ],
+    data = ["openshell/py.typed"],
+    imports = ["."],
+    visibility = ["//visibility:public"],
+    deps = [
+        requirement("cloudpickle"),
+        requirement("grpcio"),
+        requirement("httpx"),
+        requirement("protobuf"),
+    ],
+)
+
+py_test(
+    name = "tests",
+    srcs = ["pytest_main.py"],
+    main = "pytest_main.py",
+    size = "small",
+    args = [
+        "$(rootpath openshell/openshell_test.py)",
+        "$(rootpath openshell/release_formula_test.py)",
+        "$(rootpath openshell/sandbox_test.py)",
+        "$(rootpath release_tooling_test.py)",
+    ],
+    data = [
+        "//:python_test_data",
+        "openshell/openshell_test.py",
+        "openshell/release_formula_test.py",
+        "openshell/sandbox_test.py",
+        "release_tooling_test.py",
+    ],
+    deps = [
+        ":openshell",
+        requirement("pytest"),
+        requirement("pytest-asyncio"),
+    ],
+)

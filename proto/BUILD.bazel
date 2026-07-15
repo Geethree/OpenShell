@@ -6,3 +6,14 @@ filegroup(
     srcs = glob(["**/*.proto"]),
     visibility = ["//visibility:public"],
 )
+
+filegroup(
+    name = "python_protos",
+    srcs = [
+        "datamodel.proto",
+        "inference.proto",
+        "openshell.proto",
+        "sandbox.proto",
+    ],
+    visibility = ["//python:__pkg__"],
+)

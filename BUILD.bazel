@@ -13,3 +13,16 @@ filegroup(
     }),
     visibility = ["//visibility:public"],
 )
+
+exports_files(["pyproject.toml"])
+
+filegroup(
+    name = "python_test_data",
+    srcs = [
+        "deploy/deb/openshell-gateway.service",
+        "openshell.spec",
+        "tasks/scripts/release.py",
+        "tasks/scripts/snap-gateway-wrapper.sh",
+    ],
+    visibility = ["//python:__pkg__"],
+)

@@ -3,3 +3,14 @@
 
 # Package marker so the MODULE.bazel include() segments in this directory
 # resolve as labels. Build targets live in the sibling packages.
+
+load("@openshell_pypi//:requirements.bzl", "requirement")
+load("@rules_python//python:defs.bzl", "py_binary")
+
+py_binary(
+    name = "python_proto_generator",
+    srcs = ["python_proto_generator.py"],
+    main = "python_proto_generator.py",
+    visibility = ["//python:__pkg__"],
+    deps = [requirement("grpcio-tools")],
+)

@@ -188,6 +188,14 @@ pins them back in with `[tool.maturin].include` globs. The release workflows
 install each Linux wheel in a clean image and import `openshell.sandbox` as a
 smoke check.
 
+The Bazel graph uses `rules_python` with a hermetic Python 3.13 toolchain and
+uv-generated dependency locks for Linux and macOS on x86-64 and arm64. It does
+not use Gazelle or wheel modifications. A Bazel Skylib `run_binary` action
+generates the protobuf and gRPC modules as declared outputs and rewrites their
+local imports to be package relative. Bazel exposes the SDK as
+`//python:openshell`. The existing pytest suite runs as `//python:tests`; neither
+target depends on stubs generated into the source tree by `mise`.
+
 ## CI and E2E
 
 Required checks run on GitHub Actions. Workflows that use NVIDIA self-hosted runners trigger from copy-pr-bot mirror branches, so trusted PRs are mirrored into `pull-request/<N>` branches before those workflows run.
