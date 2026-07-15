@@ -194,6 +194,32 @@ openshell --help
 openshell sandbox create -- codex
 ```
 
+### Bazel cross-builds
+
+The Bazel graph provides hermetic builds for the release target matrix. Bazelisk
+uses the version pinned in `.bazelversion`.
+
+Build a host binary:
+
+```bash
+bazel build //crates/openshell-cli:openshell
+```
+
+Select a cross-build platform explicitly:
+
+```bash
+bazel build //crates/openshell-cli:openshell \
+  --platforms=//:linux_aarch64_musl
+
+bazel build //crates/openshell-server:openshell-gateway \
+  --platforms=//:linux_x86_64_gnu.2.28
+```
+
+The first build compiles and caches the source-built native dependencies,
+including Z3 and libclang, so it takes substantially longer than later builds.
+See `architecture/build.md` for the complete platform labels and component
+boundaries.
+
 ## Main Tasks
 
 These are the primary `mise` tasks for day-to-day development:

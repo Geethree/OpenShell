@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+load("@crates//:defs.bzl", "all_crate_deps")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+
+WORKSPACE_DEPS = [
+    "//crates/openshell-bootstrap:openshell_bootstrap",
+    "//crates/openshell-core:openshell_core",
+    "//crates/openshell-driver-docker:openshell_driver_docker",
+    "//crates/openshell-driver-kubernetes:openshell_driver_kubernetes",
+    "//crates/openshell-driver-podman:openshell_driver_podman",
+    "//crates/openshell-ocsf:openshell_ocsf",
+    "//crates/openshell-policy:openshell_policy",
+    "//crates/openshell-prover:openshell_prover",
+    "//crates/openshell-providers:openshell_providers",
+    "//crates/openshell-router:openshell_router",
+]
+
+rust_library(
+    name = "openshell_server",
+    srcs = glob(
+        ["src/**/*.rs"],
+        exclude = ["src/main.rs"],
+    ),
+    compile_data = glob(["migrations/**"]),
+    crate_features = ["telemetry"],
+    edition = "2024",
+    proc_macro_deps = [
+        "//crates/openshell-server-macros:openshell_server_macros",
+    ],
+    visibility = ["//visibility:public"],
+    deps = all_crate_deps(
+        cargo_only = True,
+        normal = True,
+    ) + WORKSPACE_DEPS,
+)
+
+rust_binary(
+    name = "openshell-gateway",
+    srcs = ["src/main.rs"],
+    edition = "2024",
+    visibility = ["//visibility:public"],
+    deps = all_crate_deps(
+        cargo_only = True,
+        normal = True,
+    ) + WORKSPACE_DEPS + [
+        ":openshell_server",
+    ],
+)
+
+rust_test(
+    name = "openshell_server_test",
+    crate = ":openshell_server",
+    data = ["//deploy/rpm:gateway.toml.default"],
+    deps = all_crate_deps(
+        cargo_only = True,
+        normal_dev = True,
+    ),
+)

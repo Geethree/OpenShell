@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 load("@crates//:defs.bzl", "all_crate_deps")
-load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
 
 rust_library(
     name = "openshell_prover",
@@ -10,8 +11,10 @@ rust_library(
     compile_data = glob(["registry/**"]),
     edition = "2024",
     visibility = ["//visibility:public"],
-    deps = all_crate_deps(normal = True),
-    proc_macro_deps = all_crate_deps(proc_macro = True),
+    deps = all_crate_deps(
+        cargo_only = True,
+        normal = True,
+    ),
 )
 
 rust_test(
@@ -19,5 +22,8 @@ rust_test(
     crate = ":openshell_prover",
     data = glob(["testdata/**"]),
     env = {"OPENSHELL_MANIFEST_DIR": "crates/openshell-prover"},
-    deps = all_crate_deps(normal_dev = True),
+    deps = all_crate_deps(
+        cargo_only = True,
+        normal_dev = True,
+    ),
 )

@@ -7,7 +7,7 @@ on:
       - main
 
 jobs:
-  bazel:
+  bazel-linux:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,8 +21,71 @@ jobs:
       - name: Test (host)
         run: bazel test //...
 
-      - name: Build (linux amd64 musl)
-        run: bazel build //... --platforms=//:linux_amd64_musl
+      - name: Build (linux x86-64 musl)
+        run: >-
+          bazel build
+          //crates/openshell-cli:openshell
+          //crates/openshell-sandbox:openshell-sandbox
+          --platforms=//:linux_x86_64_musl
 
       - name: Build (linux arm64 musl)
-        run: bazel build //... --platforms=//:linux_arm64_musl
+        run: >-
+          bazel build
+          //crates/openshell-cli:openshell
+          //crates/openshell-sandbox:openshell-sandbox
+          --platforms=//:linux_aarch64_musl
+
+      - name: Build (linux x86-64 gnu)
+        run: >-
+          bazel build
+          //crates/openshell-cli:openshell
+          //crates/openshell-sandbox:openshell-sandbox
+          --platforms=//:linux_x86_64_gnu
+
+      - name: Build (linux arm64 gnu)
+        run: >-
+          bazel build
+          //crates/openshell-cli:openshell
+          //crates/openshell-sandbox:openshell-sandbox
+          --platforms=//:linux_aarch64_gnu
+
+      - name: Build (linux x86-64 gnu.2.28)
+        run: >-
+          bazel build
+          //crates/openshell-server:openshell-gateway
+          //crates/openshell-driver-vm:openshell-driver-vm
+          --platforms=//:linux_x86_64_gnu.2.28
+
+      - name: Build (linux arm64 gnu.2.28)
+        run: >-
+          bazel build
+          //crates/openshell-server:openshell-gateway
+          //crates/openshell-driver-vm:openshell-driver-vm
+          --platforms=//:linux_aarch64_gnu.2.28
+
+  bazel-macos:
+    runs-on: macos-latest-xlarge
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
+
+      - name: Build (macOS arm64)
+        run: >-
+          bazel build
+          //crates/openshell-cli:openshell
+          //crates/openshell-server:openshell-gateway
+          //crates/openshell-driver-vm:openshell-driver-vm
+          --platforms=//:macos_aarch64
+
+      - name: Build (macOS x86-64)
+        run: >-
+          bazel build
+          //crates/openshell-cli:openshell
+          //crates/openshell-server:openshell-gateway
+          //crates/openshell-driver-vm:openshell-driver-vm
+          --platforms=//:macos_x86_64

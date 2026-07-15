@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 load("@crates//:defs.bzl", "all_crate_deps")
-load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_library", "rust_test")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
 
 WORKSPACE_DEPS = [
     "//crates/openshell-core:openshell_core",
@@ -20,8 +22,10 @@ rust_library(
     ),
     edition = "2024",
     visibility = ["//visibility:public"],
-    deps = all_crate_deps(normal = True) + WORKSPACE_DEPS,
-    proc_macro_deps = all_crate_deps(proc_macro = True),
+    deps = all_crate_deps(
+        cargo_only = True,
+        normal = True,
+    ) + WORKSPACE_DEPS,
 )
 
 # The container supervisor binary, sideloaded into sandbox images.
@@ -30,16 +34,21 @@ rust_binary(
     srcs = ["src/main.rs"],
     edition = "2024",
     visibility = ["//visibility:public"],
-    deps = all_crate_deps(normal = True) + WORKSPACE_DEPS + [
+    deps = all_crate_deps(
+        cargo_only = True,
+        normal = True,
+    ) + WORKSPACE_DEPS + [
         ":openshell_sandbox",
     ],
-    proc_macro_deps = all_crate_deps(proc_macro = True),
 )
 
 rust_test(
     name = "openshell_sandbox_test",
     crate = ":openshell_sandbox",
-    deps = all_crate_deps(normal_dev = True),
+    deps = all_crate_deps(
+        cargo_only = True,
+        normal_dev = True,
+    ),
 )
 
 # Cargo-style integration test; CARGO_BIN_EXE_* is baked at compile time as a
@@ -53,6 +62,7 @@ rust_test(
         "CARGO_BIN_EXE_openshell-sandbox": "$(rootpath :openshell-sandbox)",
     },
     deps = all_crate_deps(
+        cargo_only = True,
         normal = True,
         normal_dev = True,
     ) + WORKSPACE_DEPS + [

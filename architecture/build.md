@@ -50,6 +50,48 @@ The gateway bundles z3 into the release binary so Linux packages, standalone
 tarballs, and gateway images do not depend on distro-specific z3 shared-library
 SONAMEs.
 
+## Bazel Cross-Build Graph
+
+The Bazel graph is a hermetic cross-build path for the Rust binaries. It uses
+`rules_rs` 0.0.96 for Rust and Cargo dependency resolution and `llvm` 0.8.11
+(LLVM 22.1.8) for C, C++, linkers, sysroots, and ABI constraints. The Rust
+toolchain stays aligned with `rust-toolchain.toml` rather than following the
+ruleset's newest compiler independently.
+
+The workspace defines these target platforms:
+
+| Platform label | Rust target | Native ABI |
+|---|---|---|
+| `//:linux_x86_64_musl` | `x86_64-unknown-linux-musl` | musl |
+| `//:linux_aarch64_musl` | `aarch64-unknown-linux-musl` | musl |
+| `//:linux_x86_64_gnu` | `x86_64-unknown-linux-gnu` | default glibc |
+| `//:linux_aarch64_gnu` | `aarch64-unknown-linux-gnu` | default glibc |
+| `//:linux_x86_64_gnu.2.28` | `x86_64-unknown-linux-gnu` | glibc 2.28 |
+| `//:linux_aarch64_gnu.2.28` | `aarch64-unknown-linux-gnu` | glibc 2.28 |
+| `//:macos_aarch64` | `aarch64-apple-darwin` | macOS arm64 |
+| `//:macos_x86_64` | `x86_64-apple-darwin` | macOS x86-64 |
+
+The glibc 2.28 platforms share Rust's GNU target triples with the default-glibc
+platforms. The distinct LLVM platform constraint selects the older sysroot and
+enforces the ABI floor for native dependencies and the final link.
+
+Matrix validation follows the release component boundaries: CLI and supervisor
+targets build on Linux musl and default GNU platforms, gateway and VM-driver
+targets build on Linux glibc 2.28 platforms, and CLI, gateway, and VM-driver
+targets build for both Darwin architectures. Support in the Bazel toolchain
+means a component can compile for a platform; it does not by itself add a new
+published release artifact. Cargo/Zig release workflows remain the publication
+source of truth.
+
+Native dependencies stay inside the Bazel graph. Z3 is built from source with
+a repository rule and a maintained native `cc_library` overlay, then reaches
+Rust through Bazel `CcInfo`. The repository rule runs Z3's upstream source
+generators and derives the exact static-library source closure; compilation uses
+the hermetic LLVM toolchain without CMake or `rules_foreign_cc`. `z3-sys` bindgen
+uses libclang built from the same LLVM source release. A cold build therefore
+pays the one-time cost of compiling Z3 and libclang; Bazel's disk cache reuses
+them across component builds.
+
 ## Container Builds
 
 The Docker image pipeline is a two-step flow: build the Rust binary natively

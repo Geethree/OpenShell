@@ -1,31 +1,15 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-# Short local names for the static release platforms; toolchain selection
-# happens via the platforms' @zig_sdk//libc:musl constraint.
-platform(
-    name = "linux_amd64_musl",
-    parents = ["@zig_sdk//libc_aware/platform:linux_amd64_musl"],
-)
-
-platform(
-    name = "linux_arm64_musl",
-    parents = ["@zig_sdk//libc_aware/platform:linux_arm64_musl"],
-)
-
-# Experimental: cross-compiling library crates to macOS. zig provides the
-# darwin libc headers and libSystem stubs; targets needing Apple framework
-# link stubs (Security, CoreFoundation) cannot link without an Apple SDK.
-platform(
-    name = "darwin_arm64",
-    parents = ["@zig_sdk//platform:darwin_arm64"],
-)
-
-# The Bazel-built z3 install tree (include/ + lib/) as one directory
-# artifact, consumed by the z3-sys crate annotation in bazel/rust.MODULE.bazel.
+# A single target-configured directory for libclang consumers. Native C/C++
+# rules get these paths from the LLVM toolchain; Cargo build scripts that call
+# libclang directly need the same target headers declared as data.
 filegroup(
-    name = "z3_install",
-    srcs = ["@z3//:z3_static"],
-    output_group = "gen_dir",
+    name = "target_system_headers",
+    srcs = select({
+        "@llvm//platforms/config:gnu": ["@llvm//runtimes/glibc:glibc_headers_include_search_directory"],
+        "@llvm//platforms/config:musl": ["@llvm//runtimes/musl:musl_headers_include_search_directory"],
+        "@platforms//os:macos": ["@macos_sdk//sysroot"],
+    }),
     visibility = ["//visibility:public"],
 )

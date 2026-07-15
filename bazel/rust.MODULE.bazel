@@ -1,95 +1,100 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-# Rust toolchains and the crate_universe dependency graph.
+# Rust toolchains and the Cargo dependency graph.
 
-bazel_dep(name = "rules_rust", version = "0.71.3")
+bazel_dep(name = "rules_rs", version = "0.0.96")
 
-rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
+# rules_rs provides a patched rules_rust facade for generated dependencies and
+# for the handful of upstream rule APIs that do not yet have a wrapper.
+rules_rust = use_extension("@rules_rs//rs:rules_rust.bzl", "rules_rust")
+use_repo(rules_rust, "rules_rust")
 
-rust.toolchain(
+toolchains = use_extension("@rules_rs//rs/toolchains:module_extension.bzl", "toolchains")
+toolchains.toolchain(
     edition = "2024",
-    versions = ["1.95.0"],
+    version = "1.95.0",
 )
+use_repo(toolchains, "default_rust_toolchains")
 
-# Musl toolchains for static release builds. Their @zig_sdk//libc:musl
-# constraint keeps them dormant on the (constraint-less) host platform, so
-# dev builds are unaffected.
-rust.repository_set(
-    name = "rust_linux_amd64_musl",
-    exec_triple = "x86_64-unknown-linux-gnu",
-    target_triple = "x86_64-unknown-linux-musl",
-    versions = ["1.95.0"],
-    extra_rustc_flags = ["-Clink-self-contained=no"],
-    target_compatible_with = [
-        "@platforms//os:linux",
-        "@platforms//cpu:x86_64",
-        "@zig_sdk//libc:musl",
-    ],
-)
+register_toolchains("@default_rust_toolchains//:all")
 
-rust.repository_set(
-    name = "rust_linux_arm64_musl",
-    exec_triple = "x86_64-unknown-linux-gnu",
-    target_triple = "aarch64-unknown-linux-musl",
-    versions = ["1.95.0"],
-    extra_rustc_flags = ["-Clink-self-contained=no"],
-    target_compatible_with = [
-        "@platforms//os:linux",
-        "@platforms//cpu:aarch64",
-        "@zig_sdk//libc:musl",
-    ],
-)
+rules_rust_bindgen = use_extension("@rules_rs//rs:rules_rust_bindgen.bzl", "rules_rust_bindgen")
+use_repo(rules_rust_bindgen, "rules_rust_bindgen")
 
-# Experimental macOS cross-compilation (library crates only; linking needs
-# Apple framework stubs that zig does not ship).
-rust.repository_set(
-    name = "rust_darwin_arm64",
-    exec_triple = "x86_64-unknown-linux-gnu",
-    target_triple = "aarch64-apple-darwin",
-    versions = ["1.95.0"],
-    target_compatible_with = [
-        "@platforms//os:macos",
-        "@platforms//cpu:aarch64",
-    ],
-)
+register_toolchains("@rules_rust_bindgen//:all")
 
-use_repo(rust, "rust_toolchains")
-
-# The musl hub entries must be registered before //:all — the gnu entries in
-# the hub also match musl platforms (they declare no libc constraint), and
-# Bazel picks the first compatible registration.
-register_toolchains(
-    "@rust_toolchains//:rust_linux_amd64_musl__x86_64-unknown-linux-musl__stable",
-    "@rust_toolchains//:rust_linux_arm64_musl__aarch64-unknown-linux-musl__stable",
-)
-
-register_toolchains("@rust_toolchains//:all")
-
-crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+crate = use_extension("@rules_rs//rs:extensions.bzl", "crate")
 crate.from_cargo(
     name = "crates",
-    cargo_lockfile = "//:Cargo.lock",
-    manifests = [
-        "//:Cargo.toml",
+    cargo_lock = "//:Cargo.lock",
+    cargo_toml = "//:Cargo.toml",
+    platform_triples = [
+        "aarch64-apple-darwin",
+        "aarch64-unknown-linux-gnu",
+        "aarch64-unknown-linux-musl",
+        "x86_64-apple-darwin",
+        "x86_64-unknown-linux-gnu",
+        "x86_64-unknown-linux-musl",
     ],
+)
+
+# Prefer rules_rs's hermetic native integrations over ad hoc Cargo build
+# scripts for the two large C dependencies in the workspace.
+bazel_dep(name = "aws-lc", version = "5.1.0")
+
+crate.annotation(
+    crate = "aws-lc-rs",
+    gen_build_script = "off",
+)
+crate.annotation(
+    additive_build_file = "@rules_rs//3rd_party/aws-lc-sys:additive.BUILD.bazel",
+    crate = "aws-lc-sys",
+    extra_aliased_targets = {"aws_lc_sys_build_info": "aws_lc_sys_build_info"},
+    gen_build_script = "off",
+    rustc_flags = ["--cfg=use_bindgen_pregenerated"],
+    deps = ["@crates//:aws_lc_sys_build_info"],
+)
+
+bazel_dep(name = "zstd", version = "1.5.7.bcr.1")
+
+crate.annotation(
+    crate = "zstd-sys",
+    gen_build_script = "off",
+    deps = ["@zstd"],
 )
 
 # Under cargo, z3-sys links the system libz3; here it gets the Bazel-built
-# one: the header for its bindgen run and the lib directory for linking.
+# one: public headers for its bindgen run and the native cc_library for linking.
 crate.annotation(
-    crate = "z3-sys",
     build_script_data = [
-        "@@//:z3_install",
-        "@@//bazel/clang:clang_builtin_include",
-        "@@//bazel/clang:libclang/lib/libclang.so",
-        "@@//bazel/clang:libclang/lib/libz.so.1",
+        "@@//:target_system_headers",
+        "@z3//:public_headers",
+        "@z3//:z3_h",
     ],
     build_script_env = {
-        "BINDGEN_EXTRA_CLANG_ARGS": "-isystem $(execpath @@//bazel/clang:clang_builtin_include)",
-        "LIBCLANG_PATH": "$(execpath @@//bazel/clang:libclang/lib/libclang.so)",
-        "Z3_LIBRARY_PATH_OVERRIDE": "$(execpath @@//:z3_install)/lib",
-        "Z3_SYS_Z3_HEADER": "$(execpath @@//:z3_install)/include/z3.h",
+        "BINDGEN_EXTRA_CLANG_ARGS": "-Xclang -internal-isystem -Xclang $(location @llvm//:builtin_resource_dir)/include -isystem $(location @@//:target_system_headers)",
+        # The @z3 cc_library already propagates hermetic LLVM's selected C++
+        # runtime. Suppress z3-sys's target-name heuristic, which otherwise
+        # requests libstdc++ for Linux even though these platforms use libc++.
+        "CXXSTDLIB": "",
+        "LIBCLANG_PATH": "$(location @llvm-project//clang:libclang_interface_output)",
+        "Z3_SYS_Z3_HEADER": "$(location @z3//:z3_h)",
     },
+    build_script_tools = [
+        "@llvm//:builtin_resource_dir",
+        "@llvm-project//clang:libclang_interface_output",
+    ],
+    crate = "z3-sys",
+    patch_args = ["-p1"],
+    patches = ["@@//bazel/patches:z3-sys-bazel-link.patch"],
+    # The upstream crate uses #[link(name = "z3")], which relies on a
+    # Cargo-emitted search directory. That directory belongs to the build
+    # script sandbox and is gone by the final link. Let Bazel carry the
+    # archive through CcInfo instead.
+    deps = ["@z3"],
 )
+
+inject_repo(crate, "aws-lc", "llvm", "llvm-project", "z3")
+
 use_repo(crate, "crates")

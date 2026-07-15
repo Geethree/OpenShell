@@ -1,0 +1,64 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+load("@crates//:defs.bzl", "all_crate_deps")
+load("@rules_rs//rs:cargo_build_script.bzl", "cargo_build_script")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+
+WORKSPACE_DEPS = [
+    "//crates/openshell-core:openshell_core",
+    "//crates/openshell-policy:openshell_policy",
+    "//crates/openshell-vfio:openshell_vfio",
+]
+
+# The release pipeline supplies compressed libkrun/runtime artifacts through
+# OPENSHELL_VM_RUNTIME_COMPRESSED_DIR. Bazel's hermetic build intentionally
+# exercises build.rs without that host input, producing its documented empty
+# placeholders for compile and cross-platform validation.
+cargo_build_script(
+    name = "build_script",
+    srcs = ["build.rs"],
+    edition = "2024",
+)
+
+rust_library(
+    name = "openshell_driver_vm",
+    srcs = glob(
+        ["src/**/*.rs"],
+        exclude = ["src/main.rs"],
+    ),
+    compile_data = glob(["scripts/**"]),
+    crate_features = ["telemetry"],
+    edition = "2024",
+    visibility = ["//visibility:public"],
+    deps = all_crate_deps(
+        cargo_only = True,
+        normal = True,
+    ) + WORKSPACE_DEPS + [
+        ":build_script",
+    ],
+)
+
+rust_binary(
+    name = "openshell-driver-vm",
+    srcs = ["src/main.rs"],
+    edition = "2024",
+    visibility = ["//visibility:public"],
+    deps = all_crate_deps(
+        cargo_only = True,
+        normal = True,
+    ) + WORKSPACE_DEPS + [
+        ":openshell_driver_vm",
+    ],
+)
+
+rust_test(
+    name = "openshell_driver_vm_test",
+    crate = ":openshell_driver_vm",
+    deps = all_crate_deps(
+        cargo_only = True,
+        normal_dev = True,
+    ),
+)

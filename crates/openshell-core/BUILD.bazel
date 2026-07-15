@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 load("@crates//:defs.bzl", "all_crate_deps")
-load("@rules_rust//cargo:defs.bzl", "cargo_build_script")
-load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+load("@rules_rs//rs:cargo_build_script.bzl", "cargo_build_script")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
 
 # Runs build.rs: tonic/prost codegen for //proto plus the FileDescriptorSet.
 # protoc is Bazel-built from the protobuf module and injected via $PROTOC, so
@@ -40,13 +41,21 @@ rust_library(
     edition = "2024",
     version = "0.0.0",
     visibility = ["//visibility:public"],
-    deps = all_crate_deps(normal = True) + [":build_script"],
-    proc_macro_deps = all_crate_deps(proc_macro = True),
+    deps = all_crate_deps(
+        cargo_only = True,
+        normal = True,
+    ) + [":build_script"],
 )
 
 rust_test(
     name = "openshell_core_test",
     crate = ":openshell_core",
     crate_features = ["telemetry"],
-    deps = all_crate_deps(normal_dev = True),
+    # check_port_available verifies cross-family listeners with lsof. Bazel's
+    # macOS test PATH omits /usr/sbin, where the system lsof binary lives.
+    env = {"PATH": "/usr/sbin:/usr/bin:/bin"},
+    deps = all_crate_deps(
+        cargo_only = True,
+        normal_dev = True,
+    ),
 )

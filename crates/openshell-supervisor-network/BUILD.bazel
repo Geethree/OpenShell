@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 load("@crates//:defs.bzl", "all_crate_deps")
-load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
 
 rust_library(
     name = "openshell_supervisor_network",
@@ -10,18 +11,23 @@ rust_library(
     compile_data = glob(["data/**"]),
     edition = "2024",
     visibility = ["//visibility:public"],
-    deps = all_crate_deps(normal = True) + [
+    deps = all_crate_deps(
+        cargo_only = True,
+        normal = True,
+    ) + [
         "//crates/openshell-core:openshell_core",
         "//crates/openshell-ocsf:openshell_ocsf",
         "//crates/openshell-policy:openshell_policy",
         "//crates/openshell-router:openshell_router",
     ],
-    proc_macro_deps = all_crate_deps(proc_macro = True),
 )
 
 rust_test(
     name = "openshell_supervisor_network_test",
-    crate = ":openshell_supervisor_network",
     compile_data = glob(["testdata/**"]),
-    deps = all_crate_deps(normal_dev = True),
+    crate = ":openshell_supervisor_network",
+    deps = all_crate_deps(
+        cargo_only = True,
+        normal_dev = True,
+    ),
 )

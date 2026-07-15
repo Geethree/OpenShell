@@ -627,8 +627,16 @@ version = 2
     ///   - accidental changes to the bind address or compute driver list
     #[test]
     fn rpm_default_config_parses_and_has_podman_defaults() {
-        let path =
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../deploy/rpm/gateway.toml.default");
+        let path = match (
+            std::env::var_os("TEST_SRCDIR"),
+            std::env::var_os("TEST_WORKSPACE"),
+        ) {
+            (Some(test_srcdir), Some(test_workspace)) => PathBuf::from(test_srcdir)
+                .join(test_workspace)
+                .join("deploy/rpm/gateway.toml.default"),
+            _ => Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../deploy/rpm/gateway.toml.default"),
+        };
         let config =
             load(&path).expect("deploy/rpm/gateway.toml.default must parse against current schema");
         let gw = &config.openshell.gateway;
