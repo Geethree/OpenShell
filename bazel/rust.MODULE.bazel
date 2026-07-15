@@ -4,7 +4,6 @@
 # Rust toolchains and the Cargo dependency graph.
 
 bazel_dep(name = "rules_rs", version = "0.0.96")
-
 single_version_override(
     module_name = "rules_rs",
     patch_strip = 1,
@@ -38,9 +37,11 @@ crate.from_cargo(
     cargo_toml = "//:Cargo.toml",
     platform_triples = [
         "aarch64-apple-darwin",
+        "aarch64-pc-windows-gnullvm",
         "aarch64-unknown-linux-gnu",
         "aarch64-unknown-linux-musl",
         "x86_64-apple-darwin",
+        "x86_64-pc-windows-gnullvm",
         "x86_64-unknown-linux-gnu",
         "x86_64-unknown-linux-musl",
     ],
@@ -93,9 +94,11 @@ crate.annotation(
         # remote worker. bindgen gives these target-specific values precedence
         # over its generic BINDGEN_EXTRA_CLANG_ARGS variable.
         "BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_darwin": "-nostdinc -Xclang -internal-isystem -Xclang $(location @llvm//:builtin_resource_dir)/include -isysroot $(location @@//:target_system_headers) -isystem $(location @@//:target_system_headers)/usr/include",
+        "BINDGEN_EXTRA_CLANG_ARGS_aarch64_pc_windows_gnullvm": "--target=aarch64-w64-windows-gnu -nostdinc -Xclang -internal-isystem -Xclang $(location @llvm//:builtin_resource_dir)/include -isystem $(location @@//:target_system_headers)",
         "BINDGEN_EXTRA_CLANG_ARGS_aarch64_unknown_linux_gnu": "-nostdinc -Xclang -internal-isystem -Xclang $(location @llvm//:builtin_resource_dir)/include -isystem $(location @@//:target_system_headers)",
         "BINDGEN_EXTRA_CLANG_ARGS_aarch64_unknown_linux_musl": "-nostdinc -Xclang -internal-isystem -Xclang $(location @llvm//:builtin_resource_dir)/include -isystem $(location @@//:target_system_headers)",
         "BINDGEN_EXTRA_CLANG_ARGS_x86_64_apple_darwin": "-nostdinc -Xclang -internal-isystem -Xclang $(location @llvm//:builtin_resource_dir)/include -isysroot $(location @@//:target_system_headers) -isystem $(location @@//:target_system_headers)/usr/include",
+        "BINDGEN_EXTRA_CLANG_ARGS_x86_64_pc_windows_gnullvm": "--target=x86_64-w64-windows-gnu -nostdinc -Xclang -internal-isystem -Xclang $(location @llvm//:builtin_resource_dir)/include -isystem $(location @@//:target_system_headers)",
         "BINDGEN_EXTRA_CLANG_ARGS_x86_64_unknown_linux_gnu": "-nostdinc -Xclang -internal-isystem -Xclang $(location @llvm//:builtin_resource_dir)/include -isystem $(location @@//:target_system_headers)",
         "BINDGEN_EXTRA_CLANG_ARGS_x86_64_unknown_linux_musl": "-nostdinc -Xclang -internal-isystem -Xclang $(location @llvm//:builtin_resource_dir)/include -isystem $(location @@//:target_system_headers)",
         # The @z3 cc_library already propagates hermetic LLVM's selected C++

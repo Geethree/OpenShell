@@ -10,6 +10,11 @@ bazel_dep(name = "llvm", version = "0.8.11")
 # scripts and their C/C++ dependencies select the matching target ABI.
 register_toolchains("@llvm//toolchain:all")
 
+# Expose the MinGW-w64 headers to target-configured libclang consumers such as
+# z3-sys. Native C/C++ rules receive the same headers from the LLVM toolchain.
+mingw = use_extension("@llvm//runtimes/mingw/extension:mingw.bzl", "mingw")
+use_repo(mingw, "mingw")
+
 # z3-sys runs its own bindgen build script. Build libclang from the same LLVM
 # source and expose the macOS SDK repository used by the registered toolchain.
 llvm_project = use_extension("@llvm//extensions:llvm.bzl", "llvm")

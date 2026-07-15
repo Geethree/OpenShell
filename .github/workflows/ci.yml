@@ -87,5 +87,27 @@ jobs:
           bazel build
           //crates/openshell-cli:openshell
           //crates/openshell-server:openshell-gateway
-          //crates/openshell-driver-vm:openshell-driver-vm
           --platforms=//bazel/platforms:macos_x86_64
+
+  bazel-windows:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        platform:
+          - windows_x86_64_gnullvm
+          - windows_aarch64_gnullvm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
+
+      - name: Build (${{ matrix.platform }})
+        run: >-
+          bazel build
+          //crates/openshell-cli:openshell
+          //crates/openshell-driver-kubernetes:openshell-driver-kubernetes
+          --platforms=//bazel/platforms:${{ matrix.platform }}

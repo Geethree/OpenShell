@@ -70,6 +70,8 @@ The workspace defines these target platforms:
 | `//bazel/platforms:linux_aarch64_gnu.2.28` | `aarch64-unknown-linux-gnu` | glibc 2.28 |
 | `//bazel/platforms:macos_aarch64` | `aarch64-apple-darwin` | macOS arm64 |
 | `//bazel/platforms:macos_x86_64` | `x86_64-apple-darwin` | macOS x86-64 |
+| `//bazel/platforms:windows_aarch64_gnullvm` | `aarch64-pc-windows-gnullvm` | MinGW-w64/MSVCRT |
+| `//bazel/platforms:windows_x86_64_gnullvm` | `x86_64-pc-windows-gnullvm` | MinGW-w64/MSVCRT |
 
 The glibc 2.28 platforms share Rust's GNU target triples with the default-glibc
 platforms. The distinct LLVM platform constraint selects the older sysroot and
@@ -85,10 +87,13 @@ Matrix validation follows the release component boundaries: CLI and supervisor
 targets build on Linux musl and default GNU platforms, gateway and VM-driver
 targets build on Linux GNU platforms, and CLI and gateway targets build for
 both Darwin architectures. The VM driver builds for Apple Silicon macOS;
-libkrun does not provide a macOS x86-64 backend. Support in the Bazel toolchain
-means a component can compile for a platform; it does not by itself add a new
-published release artifact. Cargo/Zig release workflows remain the publication
-source of truth.
+libkrun does not provide a macOS x86-64 backend. Windows cross-build validation
+covers the CLI and Kubernetes driver on x86-64 and arm64 using Rust's GNU LLVM
+ABI with hermetic MinGW-w64 headers and libraries. Unix-socket drivers, the
+sandbox supervisors, gateway, VFIO, and VM driver are explicitly incompatible
+with Windows. Support in the Bazel toolchain means a component can compile for
+a platform; it does not by itself add a new published release artifact.
+Cargo/Zig release workflows remain the publication source of truth.
 
 Native dependencies stay inside the Bazel graph. Z3 is built from source with
 a repository rule and a maintained native `cc_library` overlay, then reaches

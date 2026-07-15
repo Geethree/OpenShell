@@ -40,6 +40,20 @@ PLATFORMS = {
     "macos_x86_64": {
         "parent": "@llvm//platforms:macos_x86_64",
     },
+    "windows_aarch64_gnullvm": {
+        "constraint_values": [
+            "@llvm//constraints/windows/abi:gnullvm",
+            "@llvm//constraints/windows/crt:msvcrt",
+        ],
+        "parent": "@llvm//platforms:windows_aarch64",
+    },
+    "windows_x86_64_gnullvm": {
+        "constraint_values": [
+            "@llvm//constraints/windows/abi:gnullvm",
+            "@llvm//constraints/windows/crt:msvcrt",
+        ],
+        "parent": "@llvm//platforms:windows_x86_64",
+    },
 }
 
 def register_platforms():

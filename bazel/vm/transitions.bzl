@@ -99,6 +99,7 @@ def vm_target_compatibility():
     return select({
         "//bazel/vm:macos_x86_64": ["@platforms//:incompatible"],
         "//bazel/vm:musl": ["@platforms//:incompatible"],
+        "@platforms//os:windows": ["@platforms//:incompatible"],
         "//conditions:default": [],
     })
 

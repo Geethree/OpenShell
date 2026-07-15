@@ -4,6 +4,7 @@
 load("@crates//:defs.bzl", "all_crate_deps")
 load("@rules_rs//rs:rust_library.bzl", "rust_library")
 load("@rules_rs//rs:rust_test.bzl", "rust_test")
+load("//bazel/platforms:compatibility.bzl", "windows_target_compatibility")
 
 rust_library(
     name = "openshell_supervisor_process",
@@ -13,6 +14,7 @@ rust_library(
         exclude = ["**/*.rs"],
     ),
     edition = "2024",
+    target_compatible_with = windows_target_compatibility(),
     visibility = ["//visibility:public"],
     deps = all_crate_deps(
         cargo_only = True,
@@ -27,6 +29,7 @@ rust_library(
 rust_test(
     name = "openshell_supervisor_process_test",
     crate = ":openshell_supervisor_process",
+    target_compatible_with = windows_target_compatibility(),
     deps = all_crate_deps(
         cargo_only = True,
         normal_dev = True,
