@@ -5,6 +5,13 @@
 
 bazel_dep(name = "rules_rs", version = "0.0.96")
 
+single_version_override(
+    module_name = "rules_rs",
+    patch_strip = 1,
+    patches = ["//bazel/patches:rules-rs-bindgen-diagnostics.patch"],
+    version = "0.0.96",
+)
+
 # rules_rs provides a patched rules_rust facade for generated dependencies and
 # for the handful of upstream rule APIs that do not yet have a wrapper.
 rules_rust = use_extension("@rules_rs//rs:rules_rust.bzl", "rules_rust")
@@ -64,6 +71,14 @@ crate.annotation(
     deps = ["@zstd"],
 )
 
+bazel_dep(name = "bzip2", version = "1.0.8.bcr.3")
+
+crate.annotation(
+    crate = "bzip2-sys",
+    gen_build_script = "off",
+    deps = ["@bzip2//:bz2"],
+)
+
 # Under cargo, z3-sys links the system libz3; here it gets the Bazel-built
 # one: public headers for its bindgen run and the native cc_library for linking.
 crate.annotation(
@@ -104,6 +119,6 @@ crate.annotation(
     deps = ["@z3"],
 )
 
-inject_repo(crate, "aws-lc", "llvm", "llvm-project", "z3")
+inject_repo(crate, "aws-lc", "bzip2", "llvm", "llvm-project", "z3")
 
 use_repo(crate, "crates")

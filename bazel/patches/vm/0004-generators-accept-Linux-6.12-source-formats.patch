@@ -1,0 +1,135 @@
+From 3efa1997ef4fd8e7b00e1de7bf01fa3b82a5b85e Mon Sep 17 00:00:00 2001
+From: Gerald Spencer <gspencer@nvidia.com>
+Date: Wed, 15 Jul 2026 16:59:41 -0400
+Subject: [PATCH 4/6] generators: accept Linux 6.12 source formats
+
+Allow repeated arm64 sysreg enum values, support empty-root device trees that omit both cell properties, and stop emitting x86 XOP tables removed from current kernel headers.
+
+These source-format changes let the hermetic header generators consume the Linux 6.12.76 tree without relying on host-generated artifacts.
+
+Signed-off-by: Gerald Spencer <gspencer@nvidia.com>
+---
+ internal/cmd/arm64headers/main.go |  3 ---
+ internal/cmd/emptyrootdtb/main.go | 26 +++++++++++++++-----------
+ internal/cmd/insnattr/main.go     | 21 ---------------------
+ 3 files changed, 15 insertions(+), 35 deletions(-)
+
+diff --git a/internal/cmd/arm64headers/main.go b/internal/cmd/arm64headers/main.go
+index 1fd39eb..0781fb1 100644
+--- a/internal/cmd/arm64headers/main.go
++++ b/internal/cmd/arm64headers/main.go
+@@ -418,9 +418,6 @@ func (g *sysregGenerator) handleSysregLine(lineNum int, fields []string) error {
+ 			if err := expect(2); err != nil {
+ 				return err
+ 			}
+-			if g.seenEnumVals[fields[0]] {
+-				return fail("duplicate Enum value %s for %s", fields[0], fields[1])
+-			}
+ 			g.seenEnumVals[fields[0]] = true
+ 			g.define(g.reg+"_"+g.field+"_"+fields[1], "UL("+fields[0]+")")
+ 			return nil
+diff --git a/internal/cmd/emptyrootdtb/main.go b/internal/cmd/emptyrootdtb/main.go
+index 7134ebc..6c68bbf 100644
+--- a/internal/cmd/emptyrootdtb/main.go
++++ b/internal/cmd/emptyrootdtb/main.go
+@@ -49,25 +49,29 @@ func main() {
+ }
+ 
+ func emptyRootDTB(source string) ([]byte, error) {
+-	for _, required := range []string{
+-		"/dts-v1/;",
+-		"#address-cells = <0x02>;",
+-		"#size-cells = <0x02>;",
+-	} {
+-		if !strings.Contains(source, required) {
+-			return nil, fmt.Errorf("empty root DTS missing %q", required)
+-		}
++	if !strings.Contains(source, "/dts-v1/;") {
++		return nil, fmt.Errorf("empty root DTS missing %q", "/dts-v1/;")
++	}
++	hasAddressCells := strings.Contains(source, "#address-cells = <0x02>;")
++	hasSizeCells := strings.Contains(source, "#size-cells = <0x02>;")
++	if hasAddressCells != hasSizeCells {
++		return nil, fmt.Errorf("empty root DTS must define both cell properties or neither")
+ 	}
+ 
+ 	var structBlock bytes.Buffer
+ 	write32(&structBlock, fdtBeginNode)
+ 	structBlock.Write([]byte{0, 0, 0, 0})
+-	writeProp32(&structBlock, 0, 2)
+-	writeProp32(&structBlock, uint32(len("#address-cells")+1), 2)
++	if hasAddressCells {
++		writeProp32(&structBlock, 0, 2)
++		writeProp32(&structBlock, uint32(len("#address-cells")+1), 2)
++	}
+ 	write32(&structBlock, fdtEndNode)
+ 	write32(&structBlock, fdtEnd)
+ 
+-	stringsBlock := []byte("#address-cells\x00#size-cells\x00")
++	var stringsBlock []byte
++	if hasAddressCells {
++		stringsBlock = []byte("#address-cells\x00#size-cells\x00")
++	}
+ 
+ 	offMemRsvmap := uint32(fdtHeaderSize)
+ 	offStruct := uint32(fdtHeaderSize + fdtReserveSize)
+diff --git a/internal/cmd/insnattr/main.go b/internal/cmd/insnattr/main.go
+index 4ac1427..3e4a06f 100644
+--- a/internal/cmd/insnattr/main.go
++++ b/internal/cmd/insnattr/main.go
+@@ -56,8 +56,6 @@ var (
+ 	immExpr         = regexp.MustCompile(`^[IJAOL][a-z]`)
+ 	modrmExpr       = regexp.MustCompile(`^([CDEGMNPQRSUVW/][a-z]+|NTA|T[012])`)
+ 	force64Expr     = regexp.MustCompile(`\([df]64\)`)
+-	invalid64Expr   = regexp.MustCompile(`\(i64\)`)
+-	only64Expr      = regexp.MustCompile(`\(o64\)`)
+ 	rexExpr         = regexp.MustCompile(`^((REX(\.[XRWB]+)+)|(REX$))`)
+ 	rex2Expr        = regexp.MustCompile(`\(REX2\)`)
+ 	noRex2Expr      = regexp.MustCompile(`\(!REX2\)`)
+@@ -388,9 +386,6 @@ func (g *generator) opcodeLine(line string, fields []string) error {
+ 		if force64Expr.MatchString(ext) {
+ 			flags = addFlags(flags, "INAT_FORCE64")
+ 		}
+-		if invalid64Expr.MatchString(ext) && !only64Expr.MatchString(line) {
+-			flags = addFlags(flags, "INAT_INV64")
+-		}
+ 		if noRex2Expr.MatchString(ext) {
+ 			flags = addFlags(flags, "INAT_NO_REX2")
+ 		}
+@@ -517,14 +512,6 @@ func (g *generator) finish() {
+ 	}
+ 	fmt.Fprint(g.output, "};\n\n")
+ 
+-	fmt.Fprint(g.output, "/* XOP opcode map array */\n")
+-	fmt.Fprint(g.output, "const insn_attr_t * const inat_xop_tables[X86_XOP_M_MAX - X86_XOP_M_MIN + 1] = {\n")
+-	for i := 0; i < g.gxopid; i++ {
+-		if value := g.xoptable[i]; value != "" {
+-			fmt.Fprintf(g.output, "\t[%d] = %s,\n", i, value)
+-		}
+-	}
+-	fmt.Fprint(g.output, "};\n")
+ 
+ 	fmt.Fprint(g.output, "#else /* !__BOOT_COMPRESSED */\n\n")
+ 
+@@ -534,8 +521,6 @@ func (g *generator) finish() {
+ 	fmt.Fprint(g.output, "static const insn_attr_t *inat_group_tables[INAT_GRP_MAX + 1][INAT_LSTPFX_MAX + 1];\n\n")
+ 	fmt.Fprint(g.output, "/* AVX opcode map array */\n")
+ 	fmt.Fprint(g.output, "static const insn_attr_t *inat_avx_tables[X86_VEX_M_MAX + 1][INAT_LSTPFX_MAX + 1];\n\n")
+-	fmt.Fprint(g.output, "/* XOP opcode map array */\n")
+-	fmt.Fprint(g.output, "static const insn_attr_t *inat_xop_tables[X86_XOP_M_MAX - X86_XOP_M_MIN + 1];\n\n")
+ 	fmt.Fprint(g.output, "static void inat_init_tables(void)\n")
+ 	fmt.Fprint(g.output, "{\n")
+ 
+@@ -569,12 +554,6 @@ func (g *generator) finish() {
+ 	}
+ 	fmt.Fprint(g.output, "\n")
+ 
+-	fmt.Fprint(g.output, "\t/* Print XOP opcode map array */\n")
+-	for i := 0; i < g.gxopid; i++ {
+-		if value := g.xoptable[i]; value != "" {
+-			fmt.Fprintf(g.output, "\tinat_xop_tables[%d] = %s;\n", i, value)
+-		}
+-	}
+ 	fmt.Fprint(g.output, "}\n")
+ 	fmt.Fprint(g.output, "#endif\n")
+ }

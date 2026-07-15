@@ -1,0 +1,254 @@
+From 63dc920c345e449057067d08707f665d75fd6f9c Mon Sep 17 00:00:00 2001
+From: Gerald Spencer <gspencer@nvidia.com>
+Date: Wed, 15 Jul 2026 16:58:23 -0400
+Subject: [PATCH 2/6] compact: handle Linux 6.12 Kbuild discovery
+
+Filter objects from disabled top-level Kbuild directories and supply missing arm64 perlasm sources when generating compact repositories.
+
+Linux 6.12 expresses these inputs through architecture Makefiles in forms the compact generator did not previously model, which caused inactive objects and source-less crypto targets to enter the graph.
+
+Signed-off-by: Gerald Spencer <gspencer@nvidia.com>
+---
+ internal/compact_repositories.bzl | 206 +++++++++++++++++++++++++++++-
+ internal/linux_objects.bzl        |   3 +
+ 2 files changed, 208 insertions(+), 1 deletion(-)
+
+diff --git a/internal/compact_repositories.bzl b/internal/compact_repositories.bzl
+index 8b30a64..b73fbca 100644
+--- a/internal/compact_repositories.bzl
++++ b/internal/compact_repositories.bzl
+@@ -82,8 +82,20 @@ def _run_compact_generator(rctx):
+             result.stdout,
+             result.stderr,
+         ))
++    content = rctx.read(output_build)
++    srcarch = rctx.attr.vars.get("SRCARCH", "")
++    if srcarch:
++        arch_makefile = source_root.get_child("arch").get_child(srcarch).get_child("Makefile")
++        if arch_makefile.exists:
++            disabled_directories = _disabled_root_directories(
++                rctx.read(config),
++                rctx.read(arch_makefile),
++            )
++            content = _filter_disabled_directory_objects(content, disabled_directories)
+     if rctx.attr.source_relacheck:
+-        rctx.file(output_build, _add_relacheck_to_pi_objects(rctx.read(output_build), rctx.attr.source_relacheck))
++        content = _add_relacheck_to_pi_objects(content, rctx.attr.source_relacheck)
++    content = _add_linux_6_12_perlasm_sources(content, rctx.attr.source_label_package, rctx.attr.source_config, rctx.attr.generated_headers)
++    rctx.file(output_build, content)
+ 
+ def _add_relacheck_to_pi_objects(content, relacheck):
+     lines = content.splitlines()
+@@ -120,6 +132,198 @@ def _add_relacheck_to_pi_objects(content, relacheck):
+         out.extend(block)
+     return "\n".join(out) + "\n"
+ 
++def _add_linux_6_12_perlasm_sources(content, source_package, config, generated_headers):
++    sources = {
++        "arch/arm64/crypto/poly1305-core.o": struct(
++            flags = ["-Dpoly1305_init=poly1305_init_arm64"],
++            src = "arch/arm64/crypto/poly1305-armv8.pl",
++        ),
++        "arch/arm64/crypto/sha256-core.o": struct(
++            flags = [],
++            src = "arch/arm64/crypto/sha512-armv8.pl",
++        ),
++        "arch/arm64/crypto/sha512-core.o": struct(
++            flags = [],
++            src = "arch/arm64/crypto/sha512-armv8.pl",
++        ),
++    }
++    lines = content.splitlines()
++    out = []
++    block = None
++    object = ""
++    has_src = False
++    for line in lines:
++        if block == None:
++            if line == "linux_object(":
++                block = [line]
++                object = ""
++                has_src = False
++                continue
++            out.append(line)
++            continue
++
++        if line == ")":
++            generated = sources.get(object)
++            if generated and not has_src:
++                block.extend([
++                    "    src = \"%s:%s\"," % (source_package, generated.src),
++                    "    config = \"%s\"," % config,
++                    "    generated_headers = \"%s\"," % generated_headers,
++                    "    source_tree_info = \":_source_tree\",",
++                    "    srcarch = \"arm64\",",
++                ])
++            out.extend(block)
++            out.append(line)
++            block = None
++            continue
++
++        stripped = line.strip()
++        if stripped.startswith("object = \"") and stripped.endswith("\","):
++            object = stripped[len("object = \""):-len("\",")]
++        if stripped.startswith("src = "):
++            has_src = True
++        block.append(line)
++
++    if block != None:
++        out.extend(block)
++    return "\n".join(out) + "\n"
++
++def _disabled_root_directories(config_content, makefile_content):
++    config = _parse_config_states(config_content)
++    states = {}
++    for line in _logical_make_lines(makefile_content):
++        line = line.split("#", 1)[0].strip()
++        lhs, rhs = _split_make_assignment(line)
++        if lhs == None:
++            continue
++        condition = _root_collection_condition(lhs)
++        if condition == None:
++            continue
++        state = _condition_state(condition, config)
++        if state == None:
++            continue
++        for value in rhs.replace("\t", " ").split(" "):
++            if not value.endswith("/") or "$" in value:
++                continue
++            directory = value.strip("/") + "/"
++            if state in ["y", "m"]:
++                states[directory] = state
++            elif directory not in states:
++                states[directory] = "n"
++    return sorted([directory for directory, state in states.items() if state == "n"])
++
++def _parse_config_states(content):
++    states = {}
++    for raw_line in content.splitlines():
++        line = raw_line.strip()
++        if line.startswith("CONFIG_") and "=" in line:
++            key, value = line.split("=", 1)
++            states[key] = value
++        elif line.startswith("# CONFIG_") and line.endswith(" is not set"):
++            key = line[len("# "):-len(" is not set")]
++            states[key] = "n"
++    return states
++
++def _logical_make_lines(content):
++    lines = []
++    pending = ""
++    for raw_line in content.splitlines():
++        line = raw_line.rstrip()
++        if line.endswith("\\"):
++            pending += line[:-1] + " "
++            continue
++        lines.append(pending + line)
++        pending = ""
++    if pending:
++        lines.append(pending)
++    return lines
++
++def _split_make_assignment(line):
++    for operator in [":=", "+=", "?=", "="]:
++        index = line.find(operator)
++        if index >= 0:
++            return line[:index].strip(), line[index + len(operator):].strip()
++    return None, None
++
++def _root_collection_condition(lhs):
++    for prefix in ["core-", "drivers-", "libs-", "net-", "virt-"]:
++        if lhs.startswith(prefix):
++            return lhs[len(prefix):]
++    return None
++
++def _condition_state(condition, config):
++    if condition in ["y", "m"]:
++        return condition
++    if condition in ["", "n", "-"]:
++        return "n"
++    if condition.startswith("$(") and condition.endswith(")"):
++        return config.get(condition[2:-1], "n")
++    if condition.startswith("${") and condition.endswith("}"):
++        return config.get(condition[2:-1], "n")
++    return None
++
++def _filter_disabled_directory_objects(content, disabled_directories):
++    if not disabled_directories:
++        return content
++
++    lines = content.splitlines()
++    kept = []
++    removed = {}
++    block = None
++    name = ""
++    object = ""
++    for line in lines:
++        if block == None:
++            if line in ["linux_object(", "linux_composite_object("]:
++                block = [line]
++                name = ""
++                object = ""
++                continue
++            kept.append(line)
++            continue
++
++        block.append(line)
++        stripped = line.strip()
++        if stripped.startswith("name = \"") and stripped.endswith("\","):
++            name = stripped[len("name = \""):-len("\",")]
++        elif stripped.startswith("object = \"") and stripped.endswith("\","):
++            object = stripped[len("object = \""):-len("\",")]
++        if line != ")":
++            continue
++
++        if _object_in_directories(object, disabled_directories):
++            removed[name] = True
++        else:
++            kept.extend(block)
++        block = None
++
++    if block != None:
++        kept.extend(block)
++
++    out = []
++    for line in kept:
++        target = _local_label_target(line.strip())
++        if target and target in removed:
++            continue
++        out.append(line)
++    return "\n".join(out) + "\n"
++
++def _object_in_directories(object, directories):
++    for directory in directories:
++        if object.startswith(directory):
++            return True
++    return False
++
++def _local_label_target(value):
++    if not value.startswith("\"") or not value.endswith("\","):
++        return ""
++    label = value[1:-2]
++    if label.startswith("//:"):
++        return label[len("//:"):]
++    if label.startswith(":"):
++        return label[1:]
++    return ""
++
+ def _configure_probe_env(allow_shell, env):
+     if not allow_shell:
+         return
+diff --git a/internal/linux_objects.bzl b/internal/linux_objects.bzl
+index 7f6b233..bbef035 100644
+--- a/internal/linux_objects.bzl
++++ b/internal/linux_objects.bzl
+@@ -580,6 +580,9 @@ def _linux_ftrace_remove_flags():
+     ]
+ 
+ def _linux_perlasm_kind(object):
++    if object in ["arch/arm64/crypto/poly1305-core.o", "arch/arm64/crypto/sha256-core.o", "arch/arm64/crypto/sha512-core.o"]:
++        return "arm64_with_args"
++
+     if object in [
+         "lib/crypto/arm64/poly1305-core.o",
+         "lib/crypto/arm64/sha256-core.o",

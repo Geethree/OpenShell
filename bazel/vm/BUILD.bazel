@@ -1,0 +1,235 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+load("@bazel_skylib//rules:run_binary.bzl", "run_binary")
+load("@linux.bzl//:linux.bzl", "linux")
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+load(
+    ":transitions.bzl",
+    "go_platform_file",
+    "platform_file",
+    "pure_go_file",
+    "vm_target_compatibility",
+    "zstd_compress",
+)
+
+package(default_visibility = ["//visibility:public"])
+
+config_setting(
+    name = "linux",
+    constraint_values = ["@platforms//os:linux"],
+)
+
+config_setting(
+    name = "macos",
+    constraint_values = ["@platforms//os:macos"],
+)
+
+config_setting(
+    name = "macos_x86_64",
+    constraint_values = [
+        "@platforms//cpu:x86_64",
+        "@platforms//os:macos",
+    ],
+)
+
+# Linux VM releases are GNU-linked because the driver dynamically loads
+# libkrun. libkrun's macOS backend only supports Apple Silicon. Making those
+# combinations target incompatibilities keeps //... usable for the full
+# OpenShell release matrix.
+VM_TARGET_COMPATIBILITY = vm_target_compatibility()
+
+config_setting(
+    name = "musl",
+    constraint_values = ["@rules_rs//rs/platforms/constraints:musl"],
+)
+
+linux(
+    name = "guest_kernel",
+    arch_configs = {
+        "aarch64": "@openshell_kernel_aarch64_kconfig//:kconfig",
+        "x86_64": "@openshell_kernel_x86_64_kconfig//:kconfig",
+    },
+    compact_repos = {
+        "aarch64": "@openshell_kernel_aarch64_compact",
+        "x86_64": "@openshell_kernel_x86_64_compact",
+    },
+    config = "@openshell_kernel_x86_64_kconfig//:kconfig",
+    config_mode = "allnoconfig",
+    source_repo = "@openshell_linux_6_12_76",
+)
+
+filegroup(
+    name = "guest_kernel_x86_64_vmlinux_file",
+    srcs = [":guest_kernel_x86_64_vmlinux"],
+    output_group = "vmlinux",
+)
+
+platform_file(
+    name = "guest_kernel_linux_x86_64",
+    src = ":guest_kernel_x86_64_vmlinux_file",
+    platform = "//bazel/platforms:linux_x86_64_gnu",
+)
+
+platform_file(
+    name = "guest_kernel_linux_aarch64",
+    src = ":guest_kernel",
+    platform = "//bazel/platforms:linux_aarch64_gnu",
+)
+
+run_binary(
+    name = "kernel_c_x86_64",
+    srcs = [":guest_kernel_linux_x86_64"],
+    outs = ["kernel_x86_64.c"],
+    args = [
+        "-t",
+        "vmlinux",
+        "$(execpath :guest_kernel_linux_x86_64)",
+        "$(execpath kernel_x86_64.c)",
+    ],
+    tool = "@libkrunfw_src//:bin2cbundle",
+)
+
+run_binary(
+    name = "kernel_c_aarch64",
+    srcs = [":guest_kernel_linux_aarch64"],
+    outs = ["kernel_aarch64.c"],
+    args = [
+        "-t",
+        "Image",
+        "$(execpath :guest_kernel_linux_aarch64)",
+        "$(execpath kernel_aarch64.c)",
+    ],
+    tool = "@libkrunfw_src//:bin2cbundle",
+)
+
+alias(
+    name = "kernel_c",
+    actual = select({
+        "@platforms//cpu:aarch64": ":kernel_c_aarch64",
+        "@platforms//cpu:x86_64": ":kernel_c_x86_64",
+    }),
+)
+
+cc_binary(
+    name = "libkrunfw_linux",
+    srcs = [":kernel_c"],
+    defines = ["ABI_VERSION=5"],
+    linkopts = ["-Wl,-soname,libkrunfw.so.5"],
+    linkshared = True,
+    target_compatible_with = ["@platforms//os:linux"],
+)
+
+cc_binary(
+    name = "libkrunfw_macos",
+    srcs = [":kernel_c_aarch64"],
+    defines = ["ABI_VERSION=5"],
+    linkopts = ["-Wl,-install_name,libkrunfw.5.dylib"],
+    linkshared = True,
+    target_compatible_with = [
+        "@platforms//cpu:aarch64",
+        "@platforms//os:macos",
+    ],
+)
+
+alias(
+    name = "libkrunfw",
+    actual = select({
+        ":linux": ":libkrunfw_linux",
+        ":macos": ":libkrunfw_macos",
+    }),
+)
+
+alias(
+    name = "libkrun",
+    actual = "@libkrun_src//:libkrun",
+)
+
+platform_file(
+    name = "supervisor_linux_x86_64",
+    src = "//crates/openshell-sandbox",
+    platform = "//bazel/platforms:linux_x86_64_gnu",
+)
+
+platform_file(
+    name = "supervisor_linux_aarch64",
+    src = "//crates/openshell-sandbox",
+    platform = "//bazel/platforms:linux_aarch64_gnu",
+)
+
+alias(
+    name = "supervisor",
+    actual = select({
+        "@platforms//cpu:aarch64": ":supervisor_linux_aarch64",
+        "@platforms//cpu:x86_64": ":supervisor_linux_x86_64",
+    }),
+)
+
+go_platform_file(
+    name = "umoci_linux_x86_64",
+    src = "@umoci//cmd/umoci",
+    platform = "//bazel/platforms:linux_x86_64_gnu",
+)
+
+go_platform_file(
+    name = "umoci_linux_aarch64",
+    src = "@umoci//cmd/umoci",
+    platform = "//bazel/platforms:linux_aarch64_gnu",
+)
+
+alias(
+    name = "umoci",
+    actual = select({
+        "@platforms//cpu:aarch64": ":umoci_linux_aarch64",
+        "@platforms//cpu:x86_64": ":umoci_linux_x86_64",
+    }),
+)
+
+pure_go_file(
+    name = "gvproxy",
+    src = "@gvisor_tap_vsock//cmd/gvproxy:gvproxy",
+)
+
+rust_binary(
+    name = "zstd_compress",
+    srcs = ["zstd_compress.rs"],
+    crate_name = "zstd_compress",
+    edition = "2024",
+    deps = ["@crates//:zstd"],
+)
+
+zstd_compress(
+    name = "libkrun_zst",
+    src = ":libkrun",
+    out = "libkrun.zst",
+    target_compatible_with = VM_TARGET_COMPATIBILITY,
+)
+
+zstd_compress(
+    name = "libkrunfw_zst",
+    src = ":libkrunfw",
+    out = "libkrunfw.zst",
+    target_compatible_with = VM_TARGET_COMPATIBILITY,
+)
+
+zstd_compress(
+    name = "gvproxy_zst",
+    src = ":gvproxy",
+    out = "gvproxy.zst",
+    target_compatible_with = VM_TARGET_COMPATIBILITY,
+)
+
+zstd_compress(
+    name = "supervisor_zst",
+    src = ":supervisor",
+    out = "openshell-sandbox.zst",
+    target_compatible_with = VM_TARGET_COMPATIBILITY,
+)
+
+zstd_compress(
+    name = "umoci_zst",
+    src = ":umoci",
+    out = "umoci.zst",
+    target_compatible_with = VM_TARGET_COMPATIBILITY,
+)

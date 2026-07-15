@@ -20,3 +20,5 @@ include("//bazel:cc_toolchains.MODULE.bazel")
 include("//bazel:z3.MODULE.bazel")
 
 include("//bazel:python.MODULE.bazel")
+
+include("//bazel:vm.MODULE.bazel")

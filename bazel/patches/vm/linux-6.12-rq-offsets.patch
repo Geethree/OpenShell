@@ -1,0 +1,36 @@
+diff --git a/kernel/sched/rq-offsets.c b/kernel/sched/rq-offsets.c
+new file mode 100644
+index 000000000000..a6cc1f4ec616
+--- /dev/null
++++ b/kernel/sched/rq-offsets.c
+@@ -0,0 +1,13 @@
++// SPDX-License-Identifier: GPL-2.0
++#define COMPILE_OFFSETS
++#include <linux/kbuild.h>
++#include <linux/mmu_context.h>
++#include <linux/types.h>
++#include "sched.h"
++
++int main(void)
++{
++	DEFINE(RQ_nr_pinned, offsetof(struct rq, nr_pinned));
++
++	return 0;
++}
+diff --git a/drivers/base/firmware_loader/builtin/Makefile b/drivers/base/firmware_loader/builtin/Makefile
+index 4a66888e603a..81e5b49753ef 100644
+--- a/drivers/base/firmware_loader/builtin/Makefile
++++ b/drivers/base/firmware_loader/builtin/Makefile
+@@ -6,7 +6,11 @@ fwdir := $(CONFIG_EXTRA_FIRMWARE_DIR)
+ fwdir := $(addprefix $(srctree)/,$(filter-out /%,$(fwdir)))$(filter /%,$(fwdir))
+ 
+ firmware  := $(addsuffix .gen.o, $(CONFIG_EXTRA_FIRMWARE))
+-obj-y += $(firmware)
++# OpenShell's libkrun firmware config has no CONFIG_EXTRA_FIRMWARE. Avoid
++# presenting an empty `.gen.o` to compact Kbuild graph generators.
++ifneq ($(CONFIG_EXTRA_FIRMWARE),"")
++obj-y += $(firmware)
++endif
+ 
+ FWNAME    = $(patsubst $(obj)/%.gen.S,%,$@)
+ FWSTR     = $(subst $(comma),_,$(subst /,_,$(subst .,_,$(subst -,_,$(FWNAME)))))

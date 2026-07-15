@@ -9,8 +9,19 @@
 use std::path::{Path, PathBuf};
 use std::{env, fs};
 
+const BAZEL_ARTIFACT_VARS: [&str; 5] = [
+    "OPENSHELL_VM_LIBKRUN_ZST",
+    "OPENSHELL_VM_LIBKRUNFW_ZST",
+    "OPENSHELL_VM_GVPROXY_ZST",
+    "OPENSHELL_VM_SUPERVISOR_ZST",
+    "OPENSHELL_VM_UMOCI_ZST",
+];
+
 fn main() {
     println!("cargo:rerun-if-env-changed=OPENSHELL_VM_RUNTIME_COMPRESSED_DIR");
+    for name in BAZEL_ARTIFACT_VARS {
+        println!("cargo:rerun-if-env-changed={name}");
+    }
 
     if let Ok(dir) = env::var("OPENSHELL_VM_RUNTIME_COMPRESSED_DIR") {
         println!("cargo:rerun-if-changed={dir}");
@@ -43,6 +54,17 @@ fn main() {
             return;
         }
     };
+
+    let bazel_destinations = [
+        format!("{libkrun_name}.zst"),
+        format!("{libkrunfw_name}.zst"),
+        "gvproxy.zst".to_string(),
+        "openshell-sandbox.zst".to_string(),
+        "umoci.zst".to_string(),
+    ];
+    if copy_bazel_artifacts(&out_dir, &bazel_destinations) {
+        return;
+    }
 
     let compressed_dir = if let Ok(dir) = env::var("OPENSHELL_VM_RUNTIME_COMPRESSED_DIR") {
         PathBuf::from(dir)
@@ -139,6 +161,34 @@ fn main() {
             ],
         );
     }
+}
+
+fn copy_bazel_artifacts(out_dir: &Path, destinations: &[String; 5]) -> bool {
+    let sources = BAZEL_ARTIFACT_VARS.map(env::var_os);
+    if sources.iter().all(Option::is_none) {
+        return false;
+    }
+    if sources.iter().any(Option::is_none) {
+        panic!(
+            "Bazel VM runtime input is incomplete; expected all of: {}",
+            BAZEL_ARTIFACT_VARS.join(", ")
+        );
+    }
+
+    for ((variable, source), destination) in
+        BAZEL_ARTIFACT_VARS.iter().zip(sources).zip(destinations)
+    {
+        let source = PathBuf::from(source.expect("checked above"));
+        println!("cargo:rerun-if-changed={}", source.display());
+        fs::copy(&source, out_dir.join(destination)).unwrap_or_else(|error| {
+            panic!(
+                "Failed to copy {variable} ({}) to {}: {error}",
+                source.display(),
+                out_dir.join(destination).display(),
+            )
+        });
+    }
+    true
 }
 
 fn generate_stub_resources(out_dir: &Path, names: &[&str]) {

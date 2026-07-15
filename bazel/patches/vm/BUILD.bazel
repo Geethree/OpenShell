@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+exports_files([
+    "0001-compact-support-root-module-kernel-targets.patch",
+    "0002-compact-handle-Linux-6.12-Kbuild-discovery.patch",
+    "0003-host-tools-declare-Linux-6.12-generated-inputs.patch",
+    "0004-generators-accept-Linux-6.12-source-formats.patch",
+    "0005-crctables-generate-Linux-6.12-legacy-tables.patch",
+    "0006-clang-filter-unsupported-Linux-kernel-flags.patch",
+    "linux-6.12-rq-offsets.patch",
+])

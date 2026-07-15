@@ -1,0 +1,295 @@
+From 898e08f1e083ec8bb29eb3f1ff78dcd0656f58ba Mon Sep 17 00:00:00 2001
+From: Gerald Spencer <gspencer@nvidia.com>
+Date: Wed, 15 Jul 2026 16:59:34 -0400
+Subject: [PATCH 3/6] host-tools: declare Linux 6.12 generated inputs
+
+Generate SELinux headers for both architectures, provide the arm64 CFI wrapper, include sorttable headers, and align objtool textual inputs with the Linux 6.12 source tree.
+
+Wire these inputs through the generated-header rules and invoke the current sorttable interface so host tools remain hermetic and action inputs stay complete.
+
+Signed-off-by: Gerald Spencer <gspencer@nvidia.com>
+---
+ internal/arm64_host_tools.bzl  |  1 +
+ internal/common_host_tools.bzl | 15 ++++++++++++-
+ internal/linux_objects.bzl     | 39 +++++++++++++++++++++++++++++++---
+ internal/x86_host_tools.bzl    | 12 +----------
+ source_repo.BUILD.bazel        | 13 ++++++++++++
+ 5 files changed, 65 insertions(+), 15 deletions(-)
+
+diff --git a/internal/arm64_host_tools.bzl b/internal/arm64_host_tools.bzl
+index d8a8b9b..9f60a21 100644
+--- a/internal/arm64_host_tools.bzl
++++ b/internal/arm64_host_tools.bzl
+@@ -58,6 +58,7 @@ def linux_arm64_host_tools(
+         cpucaps = source_label(source_repo, "arch/arm64/tools/cpucaps"),
+         hyp_constants_c = source_label(source_repo, "arch/arm64/kvm/hyp/hyp-constants.c"),
+         rq_offsets_c = source_label(source_repo, "kernel/sched/rq-offsets.c"),
++        selinux_genheaders = common.selinux_genheaders_tool,
+         source_root = common.source_root,
+         source_tree = common.source_tree,
+         syscall_32_tbl = source_label(source_repo, "arch/arm64/tools/syscall_32.tbl"),
+diff --git a/internal/common_host_tools.bzl b/internal/common_host_tools.bzl
+index b806d9e..c1318a5 100644
+--- a/internal/common_host_tools.bzl
++++ b/internal/common_host_tools.bzl
+@@ -26,6 +26,7 @@ _RESOLVE_BTFIDS_COPTS = [
+     "-fdata-sections",
+     "-Wno-deprecated-declarations",
+     "-Wno-implicit-function-declaration",
++    "-Wno-macro-redefined",
+     "-Wno-pointer-sign",
+     "-Wno-unused-function",
+     "-Wno-unused-parameter",
+@@ -53,6 +54,7 @@ def linux_common_host_tools(
+     probe_config = target_prefix + "_linux_probe"
+     asn1_compiler = target_prefix + "_asn1_compiler_tool"
+     kallsyms_tool = target_prefix + "_kallsyms_tool"
++    selinux_genheaders_tool = target_prefix + "_selinux_genheaders_tool"
+     resolve_btfids_tool = target_prefix + "_resolve_btfids_tool"
+     sorttable_tool = target_prefix + "_sorttable_tool"
+ 
+@@ -76,9 +78,19 @@ def linux_common_host_tools(
+         deps = [source_label(source_repo, "scripts_headers_cc")],
+     )
+ 
++    cc_binary(
++        name = selinux_genheaders_tool,
++        srcs = [source_label(source_repo, "scripts/selinux/genheaders/genheaders.c")],
++        visibility = visibility,
++        deps = [source_label(source_repo, "selinux_headers_cc")],
++    )
++
+     cc_binary(
+         name = sorttable_tool,
+-        srcs = [source_label(source_repo, "scripts/sorttable.c")],
++        srcs = [
++            source_label(source_repo, "scripts/sorttable.c"),
++            source_label(source_repo, "scripts/sorttable.h"),
++        ],
+         visibility = visibility,
+         deps = [
+             Label("@libelf//:elf_headers"),
+@@ -104,6 +116,7 @@ def linux_common_host_tools(
+     return struct(
+         asn1_compiler = package_label(asn1_compiler),
+         kallsyms_tool = package_label(kallsyms_tool),
++        selinux_genheaders_tool = package_label(selinux_genheaders_tool),
+         probe_config = package_label(probe_config),
+         resolve_btfids_tool = package_label(resolve_btfids_tool),
+         sorttable_tool = package_label(sorttable_tool),
+diff --git a/internal/linux_objects.bzl b/internal/linux_objects.bzl
+index bbef035..735a348 100644
+--- a/internal/linux_objects.bzl
++++ b/internal/linux_objects.bzl
+@@ -1968,6 +1968,24 @@ def _linux_arm64_vdso32_outputs(ctx, cc_toolchain, feature_configuration, config
+     )
+     return struct(so = so)
+ 
++def _linux_selinux_headers(ctx, base):
++    flask_h = ctx.actions.declare_file(base + "/security/selinux/flask.h")
++    av_permissions_h = ctx.actions.declare_file(base + "/security/selinux/av_permissions.h")
++    args = ctx.actions.args()
++    args.add(flask_h)
++    args.add(av_permissions_h)
++    ctx.actions.run(
++        executable = ctx.executable.selinux_genheaders,
++        outputs = [flask_h, av_permissions_h],
++        arguments = [args],
++        mnemonic = "LinuxSELinuxHeaders",
++        progress_message = "Generating Linux SELinux headers %{label}",
++    )
++    return struct(
++        files = [flask_h, av_permissions_h],
++        include_dir = flask_h.dirname,
++    )
++
+ def _linux_x86_generated_headers_impl(ctx):
+     base = ctx.label.name + ".headers"
+     cc_toolchain = find_cpp_toolchain(ctx)
+@@ -1990,6 +2008,8 @@ def _linux_x86_generated_headers_impl(ctx):
+         )
+         headers.append(out)
+ 
++    selinux_headers = _linux_selinux_headers(ctx, base)
++    headers.extend(selinux_headers.files)
+     timeconst = ctx.actions.declare_file(base + "/include/generated/timeconst.h")
+     timeconst_args = ctx.actions.args()
+     timeconst_args.add("-config", config.config)
+@@ -2191,7 +2211,7 @@ def _linux_x86_generated_headers_impl(ctx):
+             arch = "x86",
+             cflags = None,
+             files = files,
+-            include_dirs = include_dirs + [kvm_asm_offsets_h.dirname],
++            include_dirs = include_dirs + [kvm_asm_offsets_h.dirname, selinux_headers.include_dir],
+             srcarch = "x86",
+             vdsomunge = None,
+         ),
+@@ -2209,6 +2229,11 @@ linux_x86_generated_headers = rule(
+         "kvm_asm_offsets_c": attr.label(allow_single_file = True, mandatory = True),
+         "orc_types_h": attr.label(allow_single_file = True, mandatory = True),
+         "rq_offsets_c": attr.label(allow_single_file = True, mandatory = True),
++        "selinux_genheaders": attr.label(
++            cfg = "exec",
++            executable = True,
++            mandatory = True,
++        ),
+         "source_root": attr.label(allow_single_file = True, mandatory = True),
+         "source_tree": attr.label_list(allow_files = True),
+         "syscall_32_tbl": attr.label(allow_single_file = True, mandatory = True),
+@@ -2267,6 +2292,7 @@ linux_x86_generated_headers = rule(
+ )
+ 
+ _ARM64_ASM_GENERIC_WRAPPERS = [
++    "cfi.h",
+     "delay.h",
+     "div64.h",
+     "dma-mapping.h",
+@@ -2345,6 +2371,8 @@ def _linux_arm64_generated_headers_impl(ctx):
+             uapi_include_dir = out.dirname[:-len("/asm")]
+         headers.append(out)
+ 
++    selinux_headers = _linux_selinux_headers(ctx, base)
++    headers.extend(selinux_headers.files)
+     cpucap_defs = ctx.actions.declare_file(base + "/arch/arm64/include/generated/asm/cpucap-defs.h")
+     sysreg_defs = ctx.actions.declare_file(base + "/arch/arm64/include/generated/asm/sysreg-defs.h")
+     arm64_args = ctx.actions.args()
+@@ -2538,7 +2566,7 @@ def _linux_arm64_generated_headers_impl(ctx):
+             arch = "arm64",
+             cflags = generated_cflags,
+             files = files,
+-            include_dirs = include_dirs,
++            include_dirs = include_dirs + [selinux_headers.include_dir],
+             srcarch = "arm64",
+             vdsomunge = ctx.executable.vdsomunge,
+         ),
+@@ -2555,6 +2583,11 @@ linux_arm64_generated_headers = rule(
+         "cpucaps": attr.label(allow_single_file = True, mandatory = True),
+         "hyp_constants_c": attr.label(allow_single_file = True, mandatory = True),
+         "rq_offsets_c": attr.label(allow_single_file = True, mandatory = True),
++        "selinux_genheaders": attr.label(
++            cfg = "exec",
++            executable = True,
++            mandatory = True,
++        ),
+         "source_root": attr.label(allow_single_file = True, mandatory = True),
+         "source_tree": attr.label_list(allow_files = True),
+         "syscall_32_tbl": attr.label(allow_single_file = True, mandatory = True),
+@@ -3961,7 +3994,7 @@ if grep -qx 'CONFIG_BUILDTIME_TABLE_SORT=y' "$2"; then
+   "$3" -S "$1" > "$5"
+   cp "$1" "$6"
+   chmod u+w "$6"
+-  "$4" -s "$5" "$6"
++  "$4" "$6"
+ else
+   : > "$5"
+   cp "$1" "$6"
+diff --git a/internal/x86_host_tools.bzl b/internal/x86_host_tools.bzl
+index 646c717..87c60ba 100644
+--- a/internal/x86_host_tools.bzl
++++ b/internal/x86_host_tools.bzl
+@@ -6,7 +6,6 @@ load(":linux_objects.bzl", "linux_x86_generated_headers")
+ load(":source_utils.bzl", "package_label", "source_label", "source_labels")
+ 
+ _X86_OBJTOOL_TEXTUAL_HDRS = [
+-    "tools/arch/x86/include/asm/amd/ibs.h",
+     "tools/arch/x86/include/asm/asm.h",
+     "tools/arch/x86/include/asm/atomic.h",
+     "tools/arch/x86/include/asm/barrier.h",
+@@ -16,14 +15,12 @@ _X86_OBJTOOL_TEXTUAL_HDRS = [
+     "tools/arch/x86/include/asm/inat.h",
+     "tools/arch/x86/include/asm/inat_types.h",
+     "tools/arch/x86/include/asm/insn.h",
+-    "tools/arch/x86/include/asm/io.h",
+     "tools/arch/x86/include/asm/msr-index.h",
+     "tools/arch/x86/include/asm/nops.h",
+     "tools/arch/x86/include/asm/orc_types.h",
+     "tools/arch/x86/include/asm/pvclock-abi.h",
+     "tools/arch/x86/include/asm/pvclock.h",
+     "tools/arch/x86/include/asm/rmwcc.h",
+-    "tools/arch/x86/include/asm/special_insns.h",
+     "tools/arch/x86/include/uapi/asm/bitsperlong.h",
+     "tools/arch/x86/include/uapi/asm/errno.h",
+     "tools/arch/x86/include/uapi/asm/kvm.h",
+@@ -51,21 +48,17 @@ _X86_OBJTOOL_TEXTUAL_HDRS = [
+     "tools/include/asm-generic/bitops/non-atomic.h",
+     "tools/include/asm-generic/bitsperlong.h",
+     "tools/include/asm-generic/hugetlb_encode.h",
+-    "tools/include/asm-generic/io.h",
+     "tools/include/asm/alternative.h",
+     "tools/include/asm/atomic.h",
+     "tools/include/asm/barrier.h",
+     "tools/include/asm/bug.h",
+     "tools/include/asm/export.h",
+-    "tools/include/asm/io.h",
+     "tools/include/asm/rwonce.h",
+     "tools/include/asm/sections.h",
+-    "tools/include/asm/timex.h",
+     "tools/include/generated/asm-offsets.h",
+     "tools/include/generated/asm/cpucap-defs.h",
+     "tools/include/generated/asm/sysreg-defs.h",
+     "tools/include/linux/align.h",
+-    "tools/include/linux/args.h",
+     "tools/include/linux/atomic.h",
+     "tools/include/linux/bitfield.h",
+     "tools/include/linux/bitmap.h",
+@@ -74,12 +67,10 @@ _X86_OBJTOOL_TEXTUAL_HDRS = [
+     "tools/include/linux/bug.h",
+     "tools/include/linux/build_bug.h",
+     "tools/include/linux/cache.h",
+-    "tools/include/linux/cfi_types.h",
+     "tools/include/linux/compiler-gcc.h",
+     "tools/include/linux/compiler.h",
+     "tools/include/linux/compiler_types.h",
+     "tools/include/linux/const.h",
+-    "tools/include/linux/container_of.h",
+     "tools/include/linux/ctype.h",
+     "tools/include/linux/err.h",
+     "tools/include/linux/export.h",
+@@ -90,7 +81,6 @@ _X86_OBJTOOL_TEXTUAL_HDRS = [
+     "tools/include/linux/interval_tree_generic.h",
+     "tools/include/linux/jhash.h",
+     "tools/include/linux/kallsyms.h",
+-    "tools/include/linux/kasan-tags.h",
+     "tools/include/linux/kconfig.h",
+     "tools/include/linux/kern_levels.h",
+     "tools/include/linux/kernel.h",
+@@ -129,7 +119,6 @@ _X86_OBJTOOL_TEXTUAL_HDRS = [
+     "tools/include/uapi/linux/bits.h",
+     "tools/include/uapi/linux/bpf_common.h",
+     "tools/include/uapi/linux/const.h",
+-    "tools/include/uapi/linux/elf.h",
+     "tools/include/uapi/linux/mman.h",
+     "tools/include/uapi/linux/stddef.h",
+     "tools/include/uapi/linux/types.h",
+@@ -228,6 +217,7 @@ def linux_x86_host_tools(
+         kvm_asm_offsets_c = source_label(source_repo, "arch/x86/kvm/kvm-asm-offsets.c"),
+         orc_types_h = source_label(source_repo, "arch/x86/include/asm/orc_types.h"),
+         rq_offsets_c = source_label(source_repo, "kernel/sched/rq-offsets.c"),
++        selinux_genheaders = common.selinux_genheaders_tool,
+         source_root = common.source_root,
+         source_tree = common.source_tree,
+         syscall_32_tbl = source_label(source_repo, "x86_syscall_32_tbl"),
+diff --git a/source_repo.BUILD.bazel b/source_repo.BUILD.bazel
+index 6f6fbe5..bffc55c 100644
+--- a/source_repo.BUILD.bazel
++++ b/source_repo.BUILD.bazel
+@@ -81,6 +81,19 @@ cc_library(
+     ],
+ )
+ 
++cc_library(
++    name = "selinux_headers_cc",
++    hdrs = glob([
++        "include/**/*.h",
++        "security/selinux/include/*.h",
++    ]),
++    includes = [
++        "include/uapi",
++        "include",
++        "security/selinux/include",
++    ],
++)
++
+ cc_library(
+     name = "scripts_headers_cc",
+     hdrs = glob(["scripts/include/**/*.h"]),

@@ -6,6 +6,7 @@ load("@rules_rs//rs:cargo_build_script.bzl", "cargo_build_script")
 load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
 load("@rules_rs//rs:rust_library.bzl", "rust_library")
 load("@rules_rs//rs:rust_test.bzl", "rust_test")
+load("//bazel/vm:transitions.bzl", "vm_target_compatibility")
 
 WORKSPACE_DEPS = [
     "//crates/openshell-core:openshell_core",
@@ -13,14 +14,28 @@ WORKSPACE_DEPS = [
     "//crates/openshell-vfio:openshell_vfio",
 ]
 
-# The release pipeline supplies compressed libkrun/runtime artifacts through
-# OPENSHELL_VM_RUNTIME_COMPRESSED_DIR. Bazel's hermetic build intentionally
-# exercises build.rs without that host input, producing its documented empty
-# placeholders for compile and cross-platform validation.
+# Bazel builds all five runtime inputs from source and gives their compressed
+# outputs directly to build.rs. The directory-based input remains available to
+# Cargo-only developer and release workflows.
 cargo_build_script(
     name = "build_script",
     srcs = ["build.rs"],
+    build_script_env = {
+        "OPENSHELL_VM_GVPROXY_ZST": "$(execpath //bazel/vm:gvproxy_zst)",
+        "OPENSHELL_VM_LIBKRUNFW_ZST": "$(execpath //bazel/vm:libkrunfw_zst)",
+        "OPENSHELL_VM_LIBKRUN_ZST": "$(execpath //bazel/vm:libkrun_zst)",
+        "OPENSHELL_VM_SUPERVISOR_ZST": "$(execpath //bazel/vm:supervisor_zst)",
+        "OPENSHELL_VM_UMOCI_ZST": "$(execpath //bazel/vm:umoci_zst)",
+    },
+    data = [
+        "//bazel/vm:gvproxy_zst",
+        "//bazel/vm:libkrun_zst",
+        "//bazel/vm:libkrunfw_zst",
+        "//bazel/vm:supervisor_zst",
+        "//bazel/vm:umoci_zst",
+    ],
     edition = "2024",
+    target_compatible_with = vm_target_compatibility(),
 )
 
 rust_library(
@@ -32,6 +47,7 @@ rust_library(
     compile_data = glob(["scripts/**"]),
     crate_features = ["telemetry"],
     edition = "2024",
+    target_compatible_with = vm_target_compatibility(),
     visibility = ["//visibility:public"],
     deps = all_crate_deps(
         cargo_only = True,
@@ -45,6 +61,7 @@ rust_binary(
     name = "openshell-driver-vm",
     srcs = ["src/main.rs"],
     edition = "2024",
+    target_compatible_with = vm_target_compatibility(),
     visibility = ["//visibility:public"],
     deps = all_crate_deps(
         cargo_only = True,
@@ -57,6 +74,7 @@ rust_binary(
 rust_test(
     name = "openshell_driver_vm_test",
     crate = ":openshell_driver_vm",
+    target_compatible_with = vm_target_compatibility(),
     deps = all_crate_deps(
         cargo_only = True,
         normal_dev = True,

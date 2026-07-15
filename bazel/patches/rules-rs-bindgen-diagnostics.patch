@@ -1,0 +1,11 @@
+diff --git a/3rd_party/aws-lc-sys/defs.bzl b/3rd_party/aws-lc-sys/defs.bzl
+--- a/3rd_party/aws-lc-sys/defs.bzl
++++ b/3rd_party/aws-lc-sys/defs.bzl
+@@ -67,6 +67,7 @@ def aws_lc_sys(name, crypto, ssl):
+         }),
+         cc_lib = wrapper,
+         clang_flags = [
++            "-Wno-builtin-macro-redefined",
+             "-DAWS_LC_RUST_INCLUDE_SSL",
+             "-DBORINGSSL_PREFIX_SYMBOLS_H",
+         ],

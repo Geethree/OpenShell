@@ -1,0 +1,51 @@
+From e5f255bb982a9ee4868c617f3ecd69ed8511571d Mon Sep 17 00:00:00 2001
+From: Gerald Spencer <gspencer@nvidia.com>
+Date: Wed, 15 Jul 2026 17:00:04 -0400
+Subject: [PATCH 6/6] clang: filter unsupported Linux kernel flags
+
+Suppress diagnostics for GCC-only warning options, remove the unsupported x86 jump-alignment flag, and filter scheduler flags that Clang rejects.
+
+The Linux Kbuild inputs retain GCC compatibility flags, but hermetic LLVM 22 must receive only options it can compile across x86-64 and arm64.
+
+Signed-off-by: Gerald Spencer <gspencer@nvidia.com>
+---
+ internal/cmd/kernelflags/main.go | 2 +-
+ internal/linux_objects.bzl       | 5 +++++
+ 2 files changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/internal/cmd/kernelflags/main.go b/internal/cmd/kernelflags/main.go
+index f01ee9d..b462439 100644
+--- a/internal/cmd/kernelflags/main.go
++++ b/internal/cmd/kernelflags/main.go
+@@ -67,6 +67,7 @@ func linuxCFlags(config map[string]string, arch string) []string {
+ 	if enabled(config, "CONFIG_CC_IS_CLANG") {
+ 		flags = append(flags,
+ 			"-fno-addrsig",
++			"-Wno-unknown-warning-option",
+ 			"-Wno-default-const-init-unsafe",
+ 			"-Wno-default-const-init-var-unsafe",
+ 			"-Wno-gnu",
+@@ -221,7 +222,6 @@ func x86CFlags(config map[string]string) []string {
+ 	if enabled(config, "CONFIG_X86_64") {
+ 		flags = append(flags,
+ 			"-m64",
+-			"-falign-jumps=1",
+ 			"-falign-loops=1",
+ 			"-mno-80387",
+ 			"-mno-fp-ret-in-387",
+diff --git a/internal/linux_objects.bzl b/internal/linux_objects.bzl
+index 096ea45..364e5a8 100644
+--- a/internal/linux_objects.bzl
++++ b/internal/linux_objects.bzl
+@@ -3179,6 +3179,11 @@ def _linux_real_object_impl(ctx):
+         for include_root in generated_inputs.assembler_include_roots:
+             args.add("-Wa,-I," + include_root)
+     expanded_flags = _rewrite_source_root_flags(_expand_flag_refs(ctx.attr.flags, config_values, make_values, ctx.attr.object), source_root)
++    expanded_flags = [flag for flag in expanded_flags if flag not in [
++        "-fno-code-hoisting",
++        "-fno-schedule-insns",
++        "-fsched-pressure",
++    ]]
+     if utsversion_tmp != None:
+         expanded_flags = _rewrite_utsversion_tmp_flags(expanded_flags, ctx.attr.object, utsversion_tmp)
+     args.add_all(expanded_flags)

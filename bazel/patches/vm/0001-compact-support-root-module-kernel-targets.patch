@@ -1,0 +1,38 @@
+From d7f7db3681fe088dc08e43ce144fa5e9d45ef8a8 Mon Sep 17 00:00:00 2001
+From: Gerald Spencer <gspencer@nvidia.com>
+Date: Wed, 15 Jul 2026 16:58:06 -0400
+Subject: [PATCH 1/6] compact: support root-module kernel targets
+
+Allow compact repositories to reference a consuming linux target in the root module instead of assuming the target lives beside its config repository.
+
+This lets external consumers keep kernel BUILD targets in their own repository while reusing generated compact repositories.
+
+Signed-off-by: Gerald Spencer <gspencer@nvidia.com>
+---
+ linux.bzl | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/linux.bzl b/linux.bzl
+index 9448f1c..95549e5 100644
+--- a/linux.bzl
++++ b/linux.bzl
+@@ -99,6 +99,10 @@ _compact = tag_class(
+             doc = "Name of the linux(...) target consuming this compact repository.",
+             mandatory = True,
+         ),
++        "kernel_in_root": attr.bool(
++            default = False,
++            doc = "The consuming linux(...) target belongs to the root module rather than the config repository.",
++        ),
+         "kernel_package": attr.string(
+             doc = "Package containing the linux(...) target. Empty means the root package.",
+         ),
+@@ -286,7 +290,7 @@ def _linux_kernel_impl(mctx):
+             "ARCH": arch.arch,
+             "SRCARCH": arch.srcarch,
+         }
+-        label_repo = compact.config.repo_name
++        label_repo = "" if compact.kernel_in_root else compact.config.repo_name
+         extra_kconfigs = {}
+         extra_kbuilds = {}
+         extra_source_label_packages = {}

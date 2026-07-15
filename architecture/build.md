@@ -83,8 +83,9 @@ execute on Linux x86-64 workers through the hermetic cross-toolchains.
 
 Matrix validation follows the release component boundaries: CLI and supervisor
 targets build on Linux musl and default GNU platforms, gateway and VM-driver
-targets build on Linux glibc 2.28 platforms, and CLI, gateway, and VM-driver
-targets build for both Darwin architectures. Support in the Bazel toolchain
+targets build on Linux GNU platforms, and CLI and gateway targets build for
+both Darwin architectures. The VM driver builds for Apple Silicon macOS;
+libkrun does not provide a macOS x86-64 backend. Support in the Bazel toolchain
 means a component can compile for a platform; it does not by itself add a new
 published release artifact. Cargo/Zig release workflows remain the publication
 source of truth.
@@ -97,6 +98,17 @@ the hermetic LLVM toolchain without CMake or `rules_foreign_cc`. `z3-sys` bindge
 uses libclang built from the same LLVM source release. A cold build therefore
 pays the one-time cost of compiling Z3 and libclang; Bazel's disk cache reuses
 them across component builds.
+
+The VM driver's Bazel target also owns its runtime inputs. `linux.bzl` builds
+the pinned libkrunfw Linux kernel and applies the upstream libkrunfw patch set.
+Native `rules_rs` targets build libkrun and its Linux libcap-ng dependency,
+while `rules_go` builds pure-Go gvproxy and Linux guest umoci binaries from their
+vendored source trees. Explicit target-platform transitions keep the kernel,
+libkrun init, umoci, and `openshell-sandbox` on the Linux guest architecture
+when the host target is macOS. Bazel compresses the five runtime inputs with a
+Rust zstd action and passes them to the VM driver's build script as declared
+inputs. This graph never downloads OpenShell release artifacts and does not use
+`rules_foreign_cc`.
 
 ## Container Builds
 

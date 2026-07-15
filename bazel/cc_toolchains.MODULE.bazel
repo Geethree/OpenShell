@@ -27,6 +27,7 @@ osx.frameworks(names = [
     "CoreServices",
     "DiskArbitration",
     "Foundation",
+    "Hypervisor",
     "IOKit",
     "Kernel",
     "OSLog",

@@ -134,3 +134,20 @@ CONFIG_POSIX_MQUEUE_SYSCTL=y
 # ── Security features required by the sandbox runtime ───────────────────
 CONFIG_SECURITY_LANDLOCK=y
 CONFIG_SECCOMP_FILTER=y
+
+# Keep the 6.12 kernel graph within linux.bzl's native Kbuild model. These
+# optional accelerated/generated objects are not needed by the libkrun guest.
+# CONFIG_CRYPTO_AEGIS128_SIMD is not set
+# CONFIG_CRYPTO_AEGIS128 is not set
+# CONFIG_CRYPTO_ADIANTUM is not set
+# CONFIG_CRYPTO_CHACHA20POLY1305 is not set
+# CONFIG_CRYPTO_DEV_SAFEXCEL is not set
+# CONFIG_CRYPTO_POLY1305 is not set
+# CONFIG_CRYPTO_POLY1305_NEON is not set
+# CONFIG_CRYPTO_SHA2_ARM64_CE is not set
+# CONFIG_CRYPTO_SHA256_ARM64 is not set
+# CONFIG_CRYPTO_SHA512_ARM64_CE is not set
+# CONFIG_CRYPTO_SHA512_ARM64 is not set
+# CONFIG_BTRFS_FS is not set
+# CONFIG_KERNEL_MODE_NEON is not set
+# CONFIG_RAID6_PQ is not set

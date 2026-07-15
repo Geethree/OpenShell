@@ -1,0 +1,122 @@
+From bf5cd26ca59bfe06d156c75aad47aa35af6a505f Mon Sep 17 00:00:00 2001
+From: Gerald Spencer <gspencer@nvidia.com>
+Date: Wed, 15 Jul 2026 16:59:58 -0400
+Subject: [PATCH 5/6] crctables: generate Linux 6.12 legacy tables
+
+Add the eight-row legacy CRC32 layout and alias the Rocksoft CRC64 table expected by the pre-lib-crc Linux 6.12 sources.
+
+Select the legacy generator for lib/crc32.o and generate tables for lib/crc64.o so both older and newer kernel object layouts remain supported.
+
+Signed-off-by: Gerald Spencer <gspencer@nvidia.com>
+---
+ internal/cmd/crctables/main.go | 50 ++++++++++++++++++++++++++++++++++
+ internal/linux_objects.bzl     | 12 ++++++--
+ 2 files changed, 59 insertions(+), 3 deletions(-)
+
+diff --git a/internal/cmd/crctables/main.go b/internal/cmd/crctables/main.go
+index ff696ee..7abd7e6 100644
+--- a/internal/cmd/crctables/main.go
++++ b/internal/cmd/crctables/main.go
+@@ -47,6 +47,8 @@ func run(kind, out string) error {
+ 	switch kind {
+ 	case "crc32":
+ 		writeCRC32(output)
++	case "crc32-legacy":
++		writeLegacyCRC32(output)
+ 	case "crc64":
+ 		writeCRC64(output)
+ 	default:
+@@ -111,6 +113,53 @@ func outputCRC32Table(output *os.File, table [256]uint32) {
+ 	}
+ }
+ 
++const legacyCRC32Rows = 8
++
++func writeLegacyCRC32(output *os.File) {
++	fmt.Fprint(output, "/* this file is generated - do not edit */\n\n")
++	outputLegacyCRC32Tables(output, "crc32table_le", crc32TablesLE(crc32PolyLE), "tole")
++	outputLegacyCRC32Tables(output, "crc32table_be", crc32TablesBE(crc32PolyBE), "tobe")
++	outputLegacyCRC32Tables(output, "crc32ctable_le", crc32TablesLE(crc32cPolyLE), "tole")
++}
++
++func crc32TablesLE(polynomial uint32) [legacyCRC32Rows][256]uint32 {
++	var tables [legacyCRC32Rows][256]uint32
++	tables[0] = crc32TableLE(polynomial)
++	for i := 0; i < 256; i++ {
++		crc := tables[0][i]
++		for row := 1; row < legacyCRC32Rows; row++ {
++			crc = tables[0][crc&0xff] ^ (crc >> 8)
++			tables[row][i] = crc
++		}
++	}
++	return tables
++}
++
++func crc32TablesBE(polynomial uint32) [legacyCRC32Rows][256]uint32 {
++	var tables [legacyCRC32Rows][256]uint32
++	tables[0] = crc32TableBE(polynomial)
++	for i := 0; i < 256; i++ {
++		crc := tables[0][i]
++		for row := 1; row < legacyCRC32Rows; row++ {
++			crc = tables[0][(crc>>24)&0xff] ^ (crc << 8)
++			tables[row][i] = crc
++		}
++	}
++	return tables
++}
++
++func outputLegacyCRC32Tables(output *os.File, name string, tables [legacyCRC32Rows][256]uint32, transform string) {
++	fmt.Fprintf(output, "static const u32 ____cacheline_aligned %s[%d][256] = {\n", name, legacyCRC32Rows)
++	for _, table := range tables {
++		fmt.Fprint(output, "{\n")
++		for i := 0; i < 256; i += 4 {
++			fmt.Fprintf(output, "\t%s(0x%08xL), %s(0x%08xL), %s(0x%08xL), %s(0x%08xL),\n", transform, table[i], transform, table[i+1], transform, table[i+2], transform, table[i+3])
++		}
++		fmt.Fprint(output, "},\n")
++	}
++	fmt.Fprint(output, "};\n")
++}
++
+ func writeCRC64(output *os.File) {
+ 	fmt.Fprint(output, "/* this file is generated - do not edit */\n\n")
+ 	fmt.Fprint(output, "#include <linux/types.h>\n")
+@@ -123,6 +172,7 @@ func writeCRC64(output *os.File) {
+ 	nvmeTable := reflectedCRC64Table(crc64NVMEPoly)
+ 	fmt.Fprint(output, "\nstatic const u64 ____cacheline_aligned crc64nvmetable[256] = {\n")
+ 	outputCRC64Table(output, nvmeTable)
++	fmt.Fprint(output, "\n#define crc64rocksofttable crc64nvmetable\n")
+ }
+ 
+ func reflectedCRC64Table(poly uint64) [256]uint64 {
+diff --git a/internal/linux_objects.bzl b/internal/linux_objects.bzl
+index 735a348..096ea45 100644
+--- a/internal/linux_objects.bzl
++++ b/internal/linux_objects.bzl
+@@ -1272,10 +1272,13 @@ def _linux_object_generated_inputs(ctx, compiler, linker, cc_toolchain, feature_
+         files.append(out)
+         include_dirs.append(out.dirname)
+ 
+-    if ctx.attr.object == "lib/crc/crc32-main.o":
++    if ctx.attr.object in [
++        "lib/crc/crc32-main.o",
++        "lib/crc32.o",
++    ]:
+         out = ctx.actions.declare_file(ctx.label.name + ".obj/lib/crc/crc32table.h")
+         args = ctx.actions.args()
+-        args.add("-kind", "crc32")
++        args.add("-kind", "crc32-legacy" if ctx.attr.object == "lib/crc32.o" else "crc32")
+         args.add("-out", out)
+         ctx.actions.run(
+             executable = ctx.executable._crctables,
+@@ -1287,7 +1290,10 @@ def _linux_object_generated_inputs(ctx, compiler, linker, cc_toolchain, feature_
+         files.append(out)
+         include_dirs.append(out.dirname)
+ 
+-    if ctx.attr.object == "lib/crc/crc64-main.o":
++    if ctx.attr.object in [
++        "lib/crc/crc64-main.o",
++        "lib/crc64.o",
++    ]:
+         out = ctx.actions.declare_file(ctx.label.name + ".obj/lib/crc/crc64table.h")
+         args = ctx.actions.args()
+         args.add("-kind", "crc64")

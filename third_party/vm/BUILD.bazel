@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+exports_files([
+    "libcap_ng.BUILD.bazel",
+    "libcap_ng_config.h",
+    "libkrunfw.BUILD.bazel",
+])

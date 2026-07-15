@@ -1,0 +1,236 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# Source-owned VM runtime: Linux guest kernel, libkrun, libkrunfw, gvproxy,
+# and umoci. No OpenShell release artifact is an input to this graph.
+
+bazel_dep(name = "gazelle", version = "0.47.0")
+bazel_dep(name = "linux.bzl", version = "0.0.0")
+bazel_dep(name = "rules_go", version = "0.60.0")
+
+archive_override(
+    module_name = "linux.bzl",
+    integrity = "sha256-gQRGcVqyaZn25lgUl4ui1tS26+9bQhaM6UAk3VXi3OA=",
+    patch_strip = 1,
+    # Generated with git format-patch against the pinned kconfig-v0.0.11 tag.
+    # Keep this list in series order: each patch applies to the previous one.
+    patches = [
+        "//bazel/patches/vm:0001-compact-support-root-module-kernel-targets.patch",
+        "//bazel/patches/vm:0002-compact-handle-Linux-6.12-Kbuild-discovery.patch",
+        "//bazel/patches/vm:0003-host-tools-declare-Linux-6.12-generated-inputs.patch",
+        "//bazel/patches/vm:0004-generators-accept-Linux-6.12-source-formats.patch",
+        "//bazel/patches/vm:0005-crctables-generate-Linux-6.12-legacy-tables.patch",
+        "//bazel/patches/vm:0006-clang-filter-unsupported-Linux-kernel-flags.patch",
+    ],
+    strip_prefix = "linux.bzl-b63b26d01c16ff0d1fca4675b5925f8c647bc8e8",
+    urls = ["https://github.com/hermeticbuild/linux.bzl/archive/b63b26d01c16ff0d1fca4675b5925f8c647bc8e8.tar.gz"],
+)
+
+go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk")
+go_sdk.download(version = "1.26.5")
+use_repo(go_sdk, "go_toolchains")
+
+register_toolchains("@go_toolchains//:all")
+
+http_archive = use_repo_rule(
+    "@bazel_tools//tools/build_defs/repo:http.bzl",
+    "http_archive",
+)
+
+http_archive(
+    name = "libkrunfw_src",
+    build_file = "//third_party/vm:libkrunfw.BUILD.bazel",
+    integrity = "sha256-FVAvQpXE7jhSCLMRMrebGqIq6fMyioT2iFSyzNPVTdc=",
+    strip_prefix = "libkrunfw-463f717bbdd916e1352a025b6fb2456e882b0b39",
+    urls = ["https://github.com/containers/libkrunfw/archive/463f717bbdd916e1352a025b6fb2456e882b0b39.tar.gz"],
+)
+
+http_archive(
+    name = "libcap_ng",
+    build_file = "//third_party/vm:libcap_ng.BUILD.bazel",
+    files = {
+        "config.h": "//third_party/vm:libcap_ng_config.h",
+    },
+    integrity = "sha256-/hHru1WQR2OzUy8ZBp8T7DGQQmNGIBgKA71GU9MBVj4=",
+    strip_prefix = "libcap-ng-0.9.3",
+    urls = ["https://github.com/stevegrubb/libcap-ng/archive/refs/tags/v0.9.3.tar.gz"],
+)
+
+libkrun_repository = use_repo_rule(
+    "//third_party/vm:repositories.bzl",
+    "libkrun_repository",
+)
+
+libkrun_repository(
+    name = "libkrun_src",
+    integrity = "sha256-JwijwgfFST7gLeF4GDbCUR5U6ygGM/zHBY/umDpsL+M=",
+    strip_prefix = "libkrun-1.17.4",
+    urls = ["https://github.com/containers/libkrun/archive/refs/tags/v1.17.4.tar.gz"],
+)
+
+merged_kconfig_repository = use_repo_rule(
+    "//third_party/vm:repositories.bzl",
+    "merged_kconfig_repository",
+)
+
+merged_kconfig_repository(
+    name = "openshell_kernel_config_x86_64",
+    base = "@libkrunfw_src//:config-libkrunfw_x86_64",
+    overlay = "//crates/openshell-driver-vm/runtime/kernel:openshell.kconfig",
+)
+
+merged_kconfig_repository(
+    name = "openshell_kernel_config_aarch64",
+    base = "@libkrunfw_src//:config-libkrunfw_aarch64",
+    overlay = "//crates/openshell-driver-vm/runtime/kernel:openshell.kconfig",
+)
+
+go_deps = use_extension("@gazelle//:extensions.bzl", "go_deps")
+go_deps.module(
+    path = "github.com/containers/gvisor-tap-vsock",
+    version = "v0.8.8",
+)
+go_deps.archive_override(
+    path = "github.com/containers/gvisor-tap-vsock",
+    sha256 = "4f7c4885225d71b21f6b547b94d92fc6da4a4fef9d382fdd19c8ea67f67be839",
+    strip_prefix = "gvisor-tap-vsock-0.8.8",
+    urls = ["https://github.com/containers/gvisor-tap-vsock/archive/refs/tags/v0.8.8.tar.gz"],
+)
+go_deps.module(
+    path = "github.com/opencontainers/umoci",
+    version = "v0.6.0",
+)
+go_deps.archive_override(
+    path = "github.com/opencontainers/umoci",
+    sha256 = "400a26c5f7ac06e40af907255e0e23407237d950e78e8d7c9043a1ad46da9ae5",
+    strip_prefix = "umoci-0.6.0",
+    urls = ["https://github.com/opencontainers/umoci/archive/refs/tags/v0.6.0.tar.gz"],
+)
+use_repo(
+    go_deps,
+    gvisor_tap_vsock = "com_github_containers_gvisor_tap_vsock",
+    umoci = "com_github_opencontainers_umoci",
+)
+
+linux_kernel = use_extension("@linux.bzl//:linux.bzl", "linux_kernel")
+linux_kernel.archive(
+    name = "openshell_linux_6_12_76",
+    integrity = "sha256-u7Q+g0xG5r1JpcKPIuZ5qTdENATh9lMgTUskkp862JY=",
+    patch_strip = 1,
+    patches = [
+        "@libkrunfw_src//:patches/0001-krunfw-Don-t-panic-when-init-dies.patch",
+        "@libkrunfw_src//:patches/0002-krunfw-Ignore-run_cmd-on-orderly-reboot.patch",
+        "@libkrunfw_src//:patches/0003-vsock-dgram-generalize-recvmsg-and-drop-transport-dg.patch",
+        "@libkrunfw_src//:patches/0004-vsock-refactor-transport-lookup-code.patch",
+        "@libkrunfw_src//:patches/0005-vsock-support-multi-transport-datagrams.patch",
+        "@libkrunfw_src//:patches/0006-vsock-make-vsock-bind-reusable.patch",
+        "@libkrunfw_src//:patches/0007-virtio-vsock-add-VIRTIO_VSOCK_F_DGRAM-feature-bit.patch",
+        "@libkrunfw_src//:patches/0008-virtio-vsock-support-dgrams.patch",
+        "@libkrunfw_src//:patches/0009-Transparent-Socket-Impersonation-implementation.patch",
+        "@libkrunfw_src//:patches/0010-tsi-allow-hijacking-sockets-tsi_hijack.patch",
+        "@libkrunfw_src//:patches/0011-arm64-cpufeature-Unify-SCOPE_LOCAL_CPU-early-late-be.patch",
+        "@libkrunfw_src//:patches/0012-prctl-Introduce-PR_-SET-GET-_MEM_MODEL.patch",
+        "@libkrunfw_src//:patches/0013-arm64-Implement-PR_-GET-SET-_MEM_MODEL-for-always-TS.patch",
+        "@libkrunfw_src//:patches/0014-arm64-Introduce-scaffolding-to-add-ACTLR_EL1-to-thre.patch",
+        "@libkrunfw_src//:patches/0015-arm64-Implement-Apple-IMPDEF-TSO-memory-model-contro.patch",
+        "@libkrunfw_src//:patches/0016-drm-virtio-Support-fence-passing-feature.patch",
+        "@libkrunfw_src//:patches/0017-Enable-64-bit-processes-to-use-compat-input-syscalls.patch",
+        "@libkrunfw_src//:patches/0018-dax-Allow-block-size-PAGE_SIZE.patch",
+        "@libkrunfw_src//:patches/0019-mm-Fix-__wp_page_copy_user-fallback-path-for-remote-.patch",
+        "@libkrunfw_src//:patches/0020-virtgpu-gem-partial-map.patch",
+        "@libkrunfw_src//:patches/0021-virtgpu-mixed-page-size.patch",
+        "@libkrunfw_src//:patches/0022-fuse-mark-DAX-inode-releases-as-blocking.patch",
+        "@libkrunfw_src//:patches/0023-Revert-vsock-virtio-Fix-message-iterator-handling-on.patch",
+        "@libkrunfw_src//:patches/0024-Revert-vsock-virtio-Allocate-nonlinear-SKBs-for-hand.patch",
+        "@libkrunfw_src//:patches/0025-Revert-vhost-vsock-Allocate-nonlinear-SKBs-for-handl.patch",
+        "@libkrunfw_src//:patches/0026-Revert-vsock-virtio-cap-TX-credit-to-local-buffer-si.patch",
+        "//bazel/patches/vm:linux-6.12-rq-offsets.patch",
+    ],
+    strip_prefix = "linux-6.12.76",
+    urls = ["https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.76.tar.xz"],
+)
+linux_kernel.kconfig(
+    name = "openshell_kernel_x86_64_kconfig",
+    config = "@openshell_kernel_config_x86_64//:config",
+)
+linux_kernel.kconfig(
+    name = "openshell_kernel_aarch64_kconfig",
+    config = "@openshell_kernel_config_aarch64//:config",
+)
+linux_kernel.compact(
+    name = "openshell_kernel_x86_64_compact",
+    config = "@openshell_kernel_config_x86_64//:config",
+    config_mode = "allnoconfig",
+    config_name = "x86_64",
+    kernel_in_root = True,
+    kernel_name = "guest_kernel",
+    kernel_package = "bazel/vm",
+    source_repo = "openshell_linux_6_12_76",
+)
+linux_kernel.compact(
+    name = "openshell_kernel_aarch64_compact",
+    config = "@openshell_kernel_config_aarch64//:config",
+    config_mode = "allnoconfig",
+    config_name = "aarch64",
+    kernel_in_root = True,
+    kernel_name = "guest_kernel",
+    kernel_package = "bazel/vm",
+    source_repo = "openshell_linux_6_12_76",
+)
+use_repo(
+    linux_kernel,
+    "openshell_kernel_aarch64_compact",
+    "openshell_kernel_aarch64_kconfig",
+    "openshell_kernel_x86_64_compact",
+    "openshell_kernel_x86_64_kconfig",
+    "openshell_linux_6_12_76",
+)
+
+libkrun_crates = use_extension("@rules_rs//rs:extensions.bzl", "crate")
+libkrun_crates.from_cargo(
+    name = "libkrun_crates",
+    cargo_lock = "@libkrun_src//:Cargo.lock",
+    cargo_toml = "@libkrun_src//:Cargo.toml",
+    platform_triples = [
+        "aarch64-apple-darwin",
+        "aarch64-unknown-linux-gnu",
+        "aarch64-unknown-linux-musl",
+        "x86_64-apple-darwin",
+        "x86_64-unknown-linux-gnu",
+        "x86_64-unknown-linux-musl",
+    ],
+)
+libkrun_crates.annotation(
+    crate = "libkrun",
+    crate_features = [
+        "blk",
+        "net",
+    ],
+    repositories = ["libkrun_crates"],
+)
+libkrun_crates.annotation(
+    crate = "devices",
+    crate_features = [
+        "blk",
+        "net",
+    ],
+    repositories = ["libkrun_crates"],
+)
+libkrun_crates.annotation(
+    crate = "vmm",
+    crate_features = [
+        "blk",
+        "net",
+    ],
+    repositories = ["libkrun_crates"],
+)
+libkrun_crates.annotation(
+    crate = "capng",
+    gen_build_script = "off",
+    repositories = ["libkrun_crates"],
+    deps = ["@libcap_ng//:cap-ng"],
+)
+
+inject_repo(libkrun_crates, "libcap_ng")
+
+use_repo(libkrun_crates, "libkrun_crates")
