@@ -26,6 +26,11 @@ The capability RPC reports driver identity, version, and the default sandbox
 image used by the gateway. GPU availability stays driver-local and is validated
 when a sandbox create request asks for GPU resources.
 
+The gateway auto-detects Podman or Docker only after a candidate Unix socket
+answers an API ping. Docker driver startup uses the same candidate selection as
+Docker auto-detection instead of independently applying the client library's
+socket defaults.
+
 ## Runtime Summary
 
 | Runtime | Best fit | Sandbox boundary | Notes |
