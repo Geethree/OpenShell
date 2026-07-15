@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 load("@crates//:defs.bzl", "all_crate_deps")
+load("@openshell_release_version//:version.bzl", "OPENSHELL_RPM_RELEASE", "OPENSHELL_RPM_VERSION")
 load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
 load("@rules_rs//rs:rust_library.bzl", "rust_library")
 load("@rules_rs//rs:rust_test.bzl", "rust_test")
+load("//bazel/rules/rpm:defs.bzl", "rpm_package")
 
 WORKSPACE_DEPS = [
     "//crates/openshell-bootstrap:openshell_bootstrap",
@@ -40,6 +42,34 @@ rust_binary(
     ) + WORKSPACE_DEPS + [
         ":openshell_cli",
     ],
+)
+
+rpm_package(
+    name = "rpms",
+    package_name = "openshell",
+    binary = ":openshell",
+    binary_destination = "/usr/bin/openshell",
+    binary_platforms = {
+        "//bazel/platforms:linux_x86_64_musl": "x86_64",
+        "//bazel/platforms:linux_aarch64_musl": "aarch64",
+    },
+    description = "OpenShell provides safe, sandboxed runtimes for autonomous AI agents with policy-enforced egress routing, credential proxying, and privacy-aware inference routing.",
+    files = {
+        "//:LICENSE": "/usr/share/licenses/openshell/LICENSE",
+        "//:README.md": "/usr/share/doc/openshell/README.md",
+    },
+    license = "Apache-2.0",
+    platforms = {
+        "//bazel/platforms:linux_x86_64_gnu.2.28": "x86_64",
+        "//bazel/platforms:linux_aarch64_gnu.2.28": "aarch64",
+    },
+    release = OPENSHELL_RPM_RELEASE,
+    root_path = "crates/openshell-cli",
+    subrpms = ["//crates/openshell-server:gateway_rpm"],
+    summary = "Safe, sandboxed runtimes for autonomous AI agents",
+    url = "https://github.com/NVIDIA/OpenShell",
+    version = OPENSHELL_RPM_VERSION,
+    visibility = ["//visibility:public"],
 )
 
 rust_test(

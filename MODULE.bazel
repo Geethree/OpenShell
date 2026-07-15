@@ -8,13 +8,28 @@ module(
 
 bazel_dep(name = "bazel_skylib", version = "1.9.0")
 bazel_dep(name = "bazel_lib", version = "3.2.2")
+bazel_dep(name = "bazeldnf", version = "v0.99.2-rc1")
 bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "rules_cc", version = "0.2.20")
 bazel_dep(name = "rules_multirun", version = "0.13.0")
+bazel_dep(name = "rules_pkg", version = "1.2.0")
 bazel_dep(name = "rules_python", version = "2.2.0")
 
 release_version = use_extension("//bazel:release_version.bzl", "release_version")
 use_repo(release_version, "openshell_release_version")
+
+rpm_dependencies = use_extension("@bazeldnf//bazeldnf:extensions.bzl", "bazeldnf")
+rpm_dependencies.config(
+    name = "openshell_rpmbuild_rpms",
+    architecture = "x86_64",
+    ignore_deps = True,
+    lock_file = "//deploy/rpm:rpmbuild.lock.json",
+    repofile = "//deploy/rpm:almalinux-9.7.yaml",
+    rpms = ["rpm-build"],
+)
+use_repo(rpm_dependencies, "openshell_rpmbuild_rpms")
+
+register_toolchains("//deploy/rpm:rpmbuild_toolchain")
 
 # The rest of the build config lives in bazel/, split by concern.
 include("//bazel:rust.MODULE.bazel")

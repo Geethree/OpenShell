@@ -38,3 +38,27 @@ platform_file = rule(
     },
     doc = "Forwards one file built for an explicit target platform.",
 )
+
+def _platform_files_impl(ctx):
+    if len(ctx.attr.src) != 1:
+        fail("platform_files transition produced {} configurations".format(len(ctx.attr.src)))
+    default = ctx.attr.src[0][DefaultInfo]
+    return DefaultInfo(
+        files = default.files,
+        runfiles = default.default_runfiles,
+    )
+
+platform_files = rule(
+    implementation = _platform_files_impl,
+    attrs = {
+        "src": attr.label(
+            cfg = _platform_transition,
+            mandatory = True,
+        ),
+        "platform": attr.label(mandatory = True),
+        "_allowlist_function_transition": attr.label(
+            default = "@bazel_tools//tools/allowlists/function_transition_allowlist",
+        ),
+    },
+    doc = "Forwards files built for an explicit target platform.",
+)

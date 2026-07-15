@@ -1,0 +1,2527 @@
+{
+	"name": "",
+	"repositories": {
+		"almalinux-9.7-appstream": [
+			"https://vault.almalinux.org/9.7/AppStream/x86_64/os/"
+		],
+		"almalinux-9.7-baseos": [
+			"https://vault.almalinux.org/9.7/BaseOS/x86_64/os/"
+		]
+	},
+	"rpms": [
+		{
+			"id": "almalinux-gpg-keys",
+			"name": "almalinux-gpg-keys",
+			"integrity": "sha256-9heeVC77WaU/OBQ80D0RR86OHlAgFT+5hLmPsPPv/QU=",
+			"urls": [
+				"Packages/almalinux-gpg-keys-9.7-1.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": []
+		},
+		{
+			"id": "almalinux-release",
+			"name": "almalinux-release",
+			"integrity": "sha256-GjeEIO8e3rPGCYl/RaLnRVgNyp3U0byaUyr17lbU9gQ=",
+			"urls": [
+				"Packages/almalinux-release-9.7-1.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"almalinux-repos"
+			]
+		},
+		{
+			"id": "almalinux-repos",
+			"name": "almalinux-repos",
+			"integrity": "sha256-2TYxiLerglxzcJIiNe57bL0lKPBVtVDS+Cgjl3NI68E=",
+			"urls": [
+				"Packages/almalinux-repos-9.7-1.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"almalinux-gpg-keys",
+				"almalinux-release"
+			]
+		},
+		{
+			"id": "alternatives",
+			"name": "alternatives",
+			"integrity": "sha256-mxJJ/l3W9WKdySI4FTTvlmMOV2gLW4XRwkDGtxmyij0=",
+			"urls": [
+				"Packages/alternatives-1.24-2.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "audit-libs",
+			"name": "audit-libs",
+			"integrity": "sha256-NVDS9UvCU6ab1bRnw0gimdW/3DjNeY0BT3y06n9tQA4=",
+			"urls": [
+				"Packages/audit-libs-3.1.5-7.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"libcap-ng"
+			]
+		},
+		{
+			"id": "basesystem",
+			"name": "basesystem",
+			"integrity": "sha256-S/hj313SAoxfTE9WIUEmb1KHZEx2Lju6wfzNOYS/y5g=",
+			"urls": [
+				"Packages/basesystem-11-13.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"filesystem",
+				"setup"
+			]
+		},
+		{
+			"id": "bash",
+			"name": "bash",
+			"integrity": "sha256-BdwbgGvVRW1A49f4gurQN6r0gMWW6D+/tquGvnSi2NE=",
+			"urls": [
+				"Packages/bash-5.1.8-9.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"filesystem",
+				"glibc",
+				"ncurses-libs"
+			]
+		},
+		{
+			"id": "binutils",
+			"name": "binutils",
+			"integrity": "sha256-/jjhLGLdHVbrO9pSDRE+hjXpGuHkHkmLoMsG22kJ7bU=",
+			"urls": [
+				"Packages/binutils-2.35.2-67.el9_7.1.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"alternatives",
+				"bash",
+				"binutils-gold",
+				"coreutils",
+				"elfutils-debuginfod-client",
+				"glibc",
+				"libgcc",
+				"libstdc++",
+				"zlib"
+			]
+		},
+		{
+			"id": "binutils-gold",
+			"name": "binutils-gold",
+			"integrity": "sha256-IhKE03NbDgiPes3FCi+2h1zJBy7O2vtH/UxHqvl8nWg=",
+			"urls": [
+				"Packages/binutils-gold-2.35.2-67.el9_7.1.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"binutils",
+				"glibc",
+				"libgcc",
+				"libstdc++",
+				"zlib"
+			]
+		},
+		{
+			"id": "bzip2",
+			"name": "bzip2",
+			"integrity": "sha256-CsZDQ6l8NqMgOfpUgaJO09WzFsR1hjekeLiGkR6Lyp4=",
+			"urls": [
+				"Packages/bzip2-1.0.8-10.el9_5.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash",
+				"bzip2-libs",
+				"glibc"
+			]
+		},
+		{
+			"id": "bzip2-libs",
+			"name": "bzip2-libs",
+			"integrity": "sha256-YoR3en4B/owqBzSqIH+HWpuoVJKD476avDvuOYc8Pm4=",
+			"urls": [
+				"Packages/bzip2-libs-1.0.8-10.el9_5.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "ca-certificates",
+			"name": "ca-certificates",
+			"integrity": "sha256-to6LBVfv+WFoMA4IFcyjE1K1rrWZuNIvoR07Xq+mlJI=",
+			"urls": [
+				"Packages/ca-certificates-2025.2.80_v9.0.305-91.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash",
+				"coreutils",
+				"findutils",
+				"grep",
+				"libffi",
+				"p11-kit-trust",
+				"sed"
+			]
+		},
+		{
+			"id": "coreutils",
+			"name": "coreutils",
+			"integrity": "sha256-6bKIF5+0suGDkQZRegXJ+talhl9rBDuE3IQ3ZoDjUc0=",
+			"urls": [
+				"Packages/coreutils-8.32-39.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"coreutils-common",
+				"glibc",
+				"gmp",
+				"libacl",
+				"libattr",
+				"libcap",
+				"libselinux",
+				"openssl-libs"
+			]
+		},
+		{
+			"id": "coreutils-common",
+			"name": "coreutils-common",
+			"integrity": "sha256-fTmyNuBmTRr9tz/F+dVxedbCVR8pvJxhCjWgfs2UEbM=",
+			"urls": [
+				"Packages/coreutils-common-8.32-39.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": []
+		},
+		{
+			"id": "cpio",
+			"name": "cpio",
+			"integrity": "sha256-rocOQc+SSrcJQDEDgiPQGeuDvsrgsoiFrC86u1NSiwM=",
+			"urls": [
+				"Packages/cpio-2.13-16.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "crypto-policies",
+			"name": "crypto-policies",
+			"integrity": "sha256-7cBdFw4tknvL3c306lLVEownWQsOfX/3Ad6Wq/Bp/z8=",
+			"urls": [
+				"Packages/crypto-policies-20250905-1.git377cc42.el9_7.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash"
+			]
+		},
+		{
+			"id": "curl",
+			"name": "curl",
+			"integrity": "sha256-AXLKFTIEvasgOmIfS31dbUDWs6LThas9ZexazluTnYw=",
+			"urls": [
+				"Packages/curl-7.76.1-35.el9_7.3.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"libcurl-minimal",
+				"zlib"
+			]
+		},
+		{
+			"id": "debugedit",
+			"name": "debugedit",
+			"integrity": "sha256-tGdyXfdmxh0rxZ52gtXkctO/4TzsXUNO3dJKCW0q0E8=",
+			"urls": [
+				"Packages/debugedit-5.0-11.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"bash",
+				"binutils",
+				"coreutils",
+				"dwz",
+				"elfutils",
+				"elfutils-libelf",
+				"elfutils-libs",
+				"findutils",
+				"gawk",
+				"gdb-minimal",
+				"glibc",
+				"grep",
+				"sed",
+				"xz"
+			]
+		},
+		{
+			"id": "diffutils",
+			"name": "diffutils",
+			"integrity": "sha256-qMXiahkeDbMMCMNJAHDCmRJ8LeugdRoaXnj2VFDiWNs=",
+			"urls": [
+				"Packages/diffutils-3.7-12.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "dwz",
+			"name": "dwz",
+			"integrity": "sha256-E2LaY0zaWzD8SejCTZCf0FnNXuVGr/Se0S5g7rSPBOY=",
+			"urls": [
+				"Packages/dwz-0.16-1.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"elfutils-libelf",
+				"glibc"
+			]
+		},
+		{
+			"id": "ed",
+			"name": "ed",
+			"integrity": "sha256-q6qUShoeRyGyTRPD2ptlbfF0M1AOw9tbvuw01f84LuY=",
+			"urls": [
+				"Packages/ed-1.14.2-12.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash",
+				"glibc",
+				"info"
+			]
+		},
+		{
+			"id": "efi-srpm-macros",
+			"name": "efi-srpm-macros",
+			"integrity": "sha256-MlR8OjP/kjZ/UmuPzXAOTsGbpojdM9Hknq3xE8jcdLA=",
+			"urls": [
+				"Packages/efi-srpm-macros-6-4.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"bash",
+				"rpm"
+			]
+		},
+		{
+			"id": "elfutils",
+			"name": "elfutils",
+			"integrity": "sha256-+vVGEfZCQ9YWibVT2E/pPQf58sozbihTMJOh/5QRZAc=",
+			"urls": [
+				"Packages/elfutils-0.193-1.el9.alma.1.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash",
+				"elfutils-debuginfod-client",
+				"elfutils-libelf",
+				"elfutils-libs",
+				"glibc",
+				"libarchive",
+				"libgcc",
+				"libstdc++"
+			]
+		},
+		{
+			"id": "elfutils-debuginfod-client",
+			"name": "elfutils-debuginfod-client",
+			"integrity": "sha256-bMPjpG+IGVaxCfRHWzLthUeup5VPtz8ypLdTM4XYDoY=",
+			"urls": [
+				"Packages/elfutils-debuginfod-client-0.193-1.el9.alma.1.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"elfutils-libelf",
+				"elfutils-libs",
+				"glibc",
+				"json-c",
+				"libcurl-minimal",
+				"openssl-libs"
+			]
+		},
+		{
+			"id": "elfutils-default-yama-scope",
+			"name": "elfutils-default-yama-scope",
+			"integrity": "sha256-qcvRqOMg11asfRs+Or7WPVAeOkPDPuBzgqFIahu92UQ=",
+			"urls": [
+				"Packages/elfutils-default-yama-scope-0.193-1.el9.alma.1.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash"
+			]
+		},
+		{
+			"id": "elfutils-libelf",
+			"name": "elfutils-libelf",
+			"integrity": "sha256-ZsWxGyLb8IIe2TlW1ipMdqO06S9OCU8dNlt2OpuHzVM=",
+			"urls": [
+				"Packages/elfutils-libelf-0.193-1.el9.alma.1.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"libzstd",
+				"zlib"
+			]
+		},
+		{
+			"id": "elfutils-libs",
+			"name": "elfutils-libs",
+			"integrity": "sha256-mZMhfzZ9QLrQ/LHOd6jDPZocljHB+9hwaXJgA8Tnsec=",
+			"urls": [
+				"Packages/elfutils-libs-0.193-1.el9.alma.1.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bzip2-libs",
+				"elfutils-default-yama-scope",
+				"elfutils-libelf",
+				"glibc",
+				"libzstd",
+				"xz-libs",
+				"zlib"
+			]
+		},
+		{
+			"id": "file",
+			"name": "file",
+			"integrity": "sha256-q+F1tVjlaJez6TDmjpGVm6rOLolmuNF9U8GcENsrjmI=",
+			"urls": [
+				"Packages/file-5.39-16.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"file-libs",
+				"glibc"
+			]
+		},
+		{
+			"id": "file-libs",
+			"name": "file-libs",
+			"integrity": "sha256-Sx8YNTXrzODtY5Nt8LfFTE7S1LPXag2J+MfBcCqKmbo=",
+			"urls": [
+				"Packages/file-libs-5.39-16.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"zlib"
+			]
+		},
+		{
+			"id": "filesystem",
+			"name": "filesystem",
+			"integrity": "sha256-NE7AjsYKlkTNJg7NxmspJCDz4nMuz65l0I2Ajh32cgY=",
+			"urls": [
+				"Packages/filesystem-3.16-5.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash",
+				"setup"
+			]
+		},
+		{
+			"id": "findutils",
+			"name": "findutils",
+			"integrity": "sha256-bZwgkhBubFRh+0+0DRsbavJ6Oy7CPYhnkTMav9uH5QM=",
+			"urls": [
+				"Packages/findutils-4.8.0-7.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"libselinux"
+			]
+		},
+		{
+			"id": "fonts-srpm-macros",
+			"name": "fonts-srpm-macros",
+			"integrity": "sha256-1X+7okCRj16q8bgZP0QcfayxXong30Y3WHZ9NgC13zg=",
+			"urls": [
+				"Packages/fonts-srpm-macros-2.0.5-7.el9.1.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"redhat-rpm-config"
+			]
+		},
+		{
+			"id": "gawk",
+			"name": "gawk",
+			"integrity": "sha256-Hkgl3ucI4C76hvFYOzSuhfa65pjxB09DAQBjok+BJ04=",
+			"urls": [
+				"Packages/gawk-5.1.0-6.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"filesystem",
+				"glibc",
+				"gmp",
+				"libsigsegv",
+				"mpfr",
+				"readline"
+			]
+		},
+		{
+			"id": "gdb-minimal",
+			"name": "gdb-minimal",
+			"integrity": "sha256-DfDwwMta0/hW07SnZ2a0O21EXKAquPW3Omnn1nrMjgk=",
+			"urls": [
+				"Packages/gdb-minimal-16.3-2.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"bash",
+				"elfutils-debuginfod-client",
+				"glibc",
+				"gmp",
+				"libgcc",
+				"libstdc++",
+				"libzstd",
+				"mpfr",
+				"ncurses-libs",
+				"readline",
+				"xz-libs",
+				"zlib"
+			]
+		},
+		{
+			"id": "ghc-srpm-macros",
+			"name": "ghc-srpm-macros",
+			"integrity": "sha256-PmAdeOXCzsDgMW6GfMbujS67OaZGcmHrydcX7k2vAMc=",
+			"urls": [
+				"Packages/ghc-srpm-macros-1.5.0-6.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": []
+		},
+		{
+			"id": "glibc",
+			"name": "glibc",
+			"integrity": "sha256-TglDMvsXVkR0qlwS2PeZrWlOXbZkAOtYDPN/zPDJMdQ=",
+			"urls": [
+				"Packages/glibc-2.34-231.el9_7.10.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"basesystem",
+				"glibc-all-langpacks",
+				"glibc-common",
+				"libgcc"
+			]
+		},
+		{
+			"id": "glibc-all-langpacks",
+			"name": "glibc-all-langpacks",
+			"integrity": "sha256-TTQlI/tmDC9OmmRDryE8r1WWciNf0zDnB2NZUSDAdJE=",
+			"urls": [
+				"Packages/glibc-all-langpacks-2.34-231.el9_7.10.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"glibc-common"
+			]
+		},
+		{
+			"id": "glibc-common",
+			"name": "glibc-common",
+			"integrity": "sha256-lVj1Sr1av02mphIWdzFSAnvykC26ngEmYhQKlqahEfk=",
+			"urls": [
+				"Packages/glibc-common-2.34-231.el9_7.10.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash",
+				"glibc",
+				"tzdata"
+			]
+		},
+		{
+			"id": "gmp",
+			"name": "gmp",
+			"integrity": "sha256-ur4LE4XnI0dqIW1fS3JFPgMcPWg7GTRHhsK933IDywQ=",
+			"urls": [
+				"Packages/gmp-6.2.0-13.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "go-srpm-macros",
+			"name": "go-srpm-macros",
+			"integrity": "sha256-LluiH5wPUP5gG4OTOeHSDzriigfJYNTyYoCo2QbkHyI=",
+			"urls": [
+				"Packages/go-srpm-macros-3.6.0-14.el9_7.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"redhat-rpm-config"
+			]
+		},
+		{
+			"id": "grep",
+			"name": "grep",
+			"integrity": "sha256-UXn7eFbaKXVchluAxxp1Xc0YMPfNrGuglY7WCtYT9i8=",
+			"urls": [
+				"Packages/grep-3.6-5.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash",
+				"glibc",
+				"libsigsegv",
+				"pcre"
+			]
+		},
+		{
+			"id": "groff-base",
+			"name": "groff-base",
+			"integrity": "sha256-kOGGxFSNmiFVbEpuO6Wp2ZfscyBHy6YJqX2ASVgIeMc=",
+			"urls": [
+				"Packages/groff-base-1.22.4-10.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash",
+				"glibc",
+				"libgcc",
+				"libstdc++"
+			]
+		},
+		{
+			"id": "gzip",
+			"name": "gzip",
+			"integrity": "sha256-Z3lG86PtNcqrV/t2EWM+1o8KkBAeDoNOOT4WkIwT6EM=",
+			"urls": [
+				"Packages/gzip-1.12-1.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash",
+				"coreutils",
+				"glibc"
+			]
+		},
+		{
+			"id": "info",
+			"name": "info",
+			"integrity": "sha256-HEC9SSFcP5skHziQgi9+gR2U32yaSFTSZdW1QImGHoo=",
+			"urls": [
+				"Packages/info-6.7-15.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash",
+				"glibc",
+				"ncurses-libs",
+				"zlib"
+			]
+		},
+		{
+			"id": "json-c",
+			"name": "json-c",
+			"integrity": "sha256-272e9px14qIarhuRfwUGPd7W012vYl1G/zWfazicInw=",
+			"urls": [
+				"Packages/json-c-0.14-11.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "kernel-srpm-macros",
+			"name": "kernel-srpm-macros",
+			"integrity": "sha256-UiqrG9jg61L82WuPCI86N0wTrjMV/bprXLAz9eAUqW0=",
+			"urls": [
+				"Packages/kernel-srpm-macros-1.0-14.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"bash",
+				"perl-interpreter"
+			]
+		},
+		{
+			"id": "keyutils-libs",
+			"name": "keyutils-libs",
+			"integrity": "sha256-sPFbFxIVDAY068SropZxU53ZyU8jUBkKg+NOZ4Fo0Kw=",
+			"urls": [
+				"Packages/keyutils-libs-1.6.3-1.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "krb5-libs",
+			"name": "krb5-libs",
+			"integrity": "sha256-k310bBuwr8ZW22gYFnqaJGWNrUNdd9apOpUhn2KHTE4=",
+			"urls": [
+				"Packages/krb5-libs-1.21.1-9.el9_7.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash",
+				"coreutils",
+				"crypto-policies",
+				"gawk",
+				"glibc",
+				"grep",
+				"keyutils-libs",
+				"libcom_err",
+				"libselinux",
+				"libverto",
+				"openssl-libs",
+				"sed"
+			]
+		},
+		{
+			"id": "libacl",
+			"name": "libacl",
+			"integrity": "sha256-hBIIbe5xTbIYAqrM7qO1Fash5SR6lwPfcoKfojpr4EI=",
+			"urls": [
+				"Packages/libacl-2.3.1-4.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"libattr"
+			]
+		},
+		{
+			"id": "libarchive",
+			"name": "libarchive",
+			"integrity": "sha256-rhUMH0qlrCETjfLE11326aLJyWspCW8tM8m4d1zIm4I=",
+			"urls": [
+				"Packages/libarchive-3.5.3-9.el9_7.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bzip2-libs",
+				"glibc",
+				"libacl",
+				"libxml2",
+				"libzstd",
+				"lz4-libs",
+				"openssl-libs",
+				"xz-libs",
+				"zlib"
+			]
+		},
+		{
+			"id": "libattr",
+			"name": "libattr",
+			"integrity": "sha256-SOXsttM1ueT6y3vi5Q3gEIhfczAmq7wAfuKVUNuR7kc=",
+			"urls": [
+				"Packages/libattr-2.5.1-3.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "libcap",
+			"name": "libcap",
+			"integrity": "sha256-o/E6LQAs4K9hyMrgo+BhZuVdn0LItS2Q21hT78rd2lo=",
+			"urls": [
+				"Packages/libcap-2.48-10.el9_7.1.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"libgcc"
+			]
+		},
+		{
+			"id": "libcap-ng",
+			"name": "libcap-ng",
+			"integrity": "sha256-IYbdKWn3fSd5sCqYIEF3Q5SIv2yHRUxcVylvvaeRDmA=",
+			"urls": [
+				"Packages/libcap-ng-0.8.2-7.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "libcom_err",
+			"name": "libcom_err",
+			"integrity": "sha256-AJu9Qv8bufiBDbGLv6xRFKMfqrCtApKaWPomb8Z7MTI=",
+			"urls": [
+				"Packages/libcom_err-1.46.5-8.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "libcurl-minimal",
+			"name": "libcurl-minimal",
+			"integrity": "sha256-4K4aqOCVc3aEPHNMePzNWc10VOticFt21UebejzGLN0=",
+			"urls": [
+				"Packages/libcurl-minimal-7.76.1-35.el9_7.3.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"krb5-libs",
+				"libcom_err",
+				"libnghttp2",
+				"openssl-libs",
+				"zlib"
+			]
+		},
+		{
+			"id": "libffi",
+			"name": "libffi",
+			"integrity": "sha256-HPLRIuXEI2gTlMG8WZ7iKB0ur/9aN0mEK8k8N9tL7V4=",
+			"urls": [
+				"Packages/libffi-3.4.2-8.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "libgcc",
+			"name": "libgcc",
+			"integrity": "sha256-q2KFJLRWnWilTmcYY0ietcuqVG0EXQaZEX6+WK90ktc=",
+			"urls": [
+				"Packages/libgcc-11.5.0-11.el9.alma.1.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "libgomp",
+			"name": "libgomp",
+			"integrity": "sha256-oW3GfOE2vz8BbIGP5sQyayaU86ZUepBtySHEixRzfY8=",
+			"urls": [
+				"Packages/libgomp-11.5.0-11.el9.alma.1.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "libnghttp2",
+			"name": "libnghttp2",
+			"integrity": "sha256-rvb50dR5u1OeNcxgXaiFa0Ysr/N4vLSTtjuL40RURF0=",
+			"urls": [
+				"Packages/libnghttp2-1.43.0-6.el9_7.1.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "libpkgconf",
+			"name": "libpkgconf",
+			"integrity": "sha256-qQydP8X6BFEtPIsNkx1pdP4siLrLgLf106ftq3gSA0s=",
+			"urls": [
+				"Packages/libpkgconf-1.7.3-10.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "libselinux",
+			"name": "libselinux",
+			"integrity": "sha256-Y2NxoOrVqMXl38rTTDXZXRrSwyimVPosLL0St71pSMM=",
+			"urls": [
+				"Packages/libselinux-3.6-3.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"libsepol",
+				"pcre2"
+			]
+		},
+		{
+			"id": "libsepol",
+			"name": "libsepol",
+			"integrity": "sha256-VhQ8ka7IdAcM1MQE7Uxr/UvmcrR0He7h+3kTOjnlBmw=",
+			"urls": [
+				"Packages/libsepol-3.6-3.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "libsigsegv",
+			"name": "libsigsegv",
+			"integrity": "sha256-/BWxR7RL2dObk2eaRXEUOAJLQ1UIYIKTFqUQbMjyqgI=",
+			"urls": [
+				"Packages/libsigsegv-2.13-4.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "libstdc++",
+			"name": "libstdc++",
+			"integrity": "sha256-F3EWwBatFFucds9XbvLfH3UX3Kl6hIy3ihngRcTu+zg=",
+			"urls": [
+				"Packages/libstdc++-11.5.0-11.el9.alma.1.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"libgcc"
+			]
+		},
+		{
+			"id": "libtasn1",
+			"name": "libtasn1",
+			"integrity": "sha256-J/HAjOLpu+zuW5tN45NjAzZsKWfapylHzdieqX5UWC4=",
+			"urls": [
+				"Packages/libtasn1-4.16.0-9.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "libverto",
+			"name": "libverto",
+			"integrity": "sha256-wO+vWSyhE+PFpDm7HNWxmp2FgcvF3wocQQZP/x8CBGc=",
+			"urls": [
+				"Packages/libverto-0.3.2-3.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "libxcrypt",
+			"name": "libxcrypt",
+			"integrity": "sha256-oNQ5pEWFupRXcwL96mQclNMUZ/4eDEPJeglK0LOogaw=",
+			"urls": [
+				"Packages/libxcrypt-4.4.18-3.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "libxml2",
+			"name": "libxml2",
+			"integrity": "sha256-PKahZEGRBwccJ1jeMEYvNzaaeVuRDuYhTlPki42oU7M=",
+			"urls": [
+				"Packages/libxml2-2.9.13-14.el9_7.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"xz-libs",
+				"zlib"
+			]
+		},
+		{
+			"id": "libzstd",
+			"name": "libzstd",
+			"integrity": "sha256-MwBsuXNtF/dMejDPk3VDipIoAjY5I5v2nISyUwrZdGI=",
+			"urls": [
+				"Packages/libzstd-1.5.5-1.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "lua-libs",
+			"name": "lua-libs",
+			"integrity": "sha256-uPqmTK4cJc3k9uaycMyCkuPvsjd2En3//Gqo/O8Yrq4=",
+			"urls": [
+				"Packages/lua-libs-5.4.4-4.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "lua-srpm-macros",
+			"name": "lua-srpm-macros",
+			"integrity": "sha256-YQZ9gXX5qD52+00lbh4mFDYG8GTi9d0E9uXX50ZYA90=",
+			"urls": [
+				"Packages/lua-srpm-macros-1-6.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"rpm"
+			]
+		},
+		{
+			"id": "lz4-libs",
+			"name": "lz4-libs",
+			"integrity": "sha256-Q55wFJGvapV6xNfcaczO4alFMz8Z2L/L2Ja1EZrwGqs=",
+			"urls": [
+				"Packages/lz4-libs-1.9.3-5.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "mpfr",
+			"name": "mpfr",
+			"integrity": "sha256-Vwh4DKXEJTKo0Gl7OVpkk6qGBmt0CRvEle0COaVf0VU=",
+			"urls": [
+				"Packages/mpfr-4.1.0-7.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"gmp"
+			]
+		},
+		{
+			"id": "ncurses",
+			"name": "ncurses",
+			"integrity": "sha256-vfTcnkx/qGoMVNaeQKvJCdwCYlyhUiZPrG3/yoaKqO8=",
+			"urls": [
+				"Packages/ncurses-6.2-12.20210508.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"ncurses-libs"
+			]
+		},
+		{
+			"id": "ncurses-base",
+			"name": "ncurses-base",
+			"integrity": "sha256-57w0hWcIJfo+ZrRCREtAS+EfhN87inL1Wl8rnqA31OY=",
+			"urls": [
+				"Packages/ncurses-base-6.2-12.20210508.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": []
+		},
+		{
+			"id": "ncurses-libs",
+			"name": "ncurses-libs",
+			"integrity": "sha256-Q4KH2uGbBRmWC5NGvknsvTp7NFkkUoh97s7z8/ImH3s=",
+			"urls": [
+				"Packages/ncurses-libs-6.2-12.20210508.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"ncurses-base"
+			]
+		},
+		{
+			"id": "ocaml-srpm-macros",
+			"name": "ocaml-srpm-macros",
+			"integrity": "sha256-MZSWWZkmuz/aLEy+o1cQ2g6Qe4aoWpFiN/JQL+qtN2s=",
+			"urls": [
+				"Packages/ocaml-srpm-macros-6-6.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": []
+		},
+		{
+			"id": "openblas-srpm-macros",
+			"name": "openblas-srpm-macros",
+			"integrity": "sha256-lIsJ/H+7mzjWuf5h9ejf6jimNXruq9qfbjG0Ont9GUg=",
+			"urls": [
+				"Packages/openblas-srpm-macros-2-11.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": []
+		},
+		{
+			"id": "openssl-fips-provider",
+			"name": "openssl-fips-provider",
+			"integrity": "sha256-yC8XwzbJ8dyyAs2tIIkjZQcTtVm4aCREIuBdUq1bFxg=",
+			"urls": [
+				"Packages/openssl-fips-provider-3.5.1-7.el9_7.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"openssl-libs"
+			]
+		},
+		{
+			"id": "openssl-libs",
+			"name": "openssl-libs",
+			"integrity": "sha256-7iBRW50RsUHXBGDb7a0JhYdcHcGqSAbcXQ4o97y5d1k=",
+			"urls": [
+				"Packages/openssl-libs-3.5.1-7.el9_7.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"ca-certificates",
+				"crypto-policies",
+				"glibc",
+				"openssl-fips-provider",
+				"zlib"
+			]
+		},
+		{
+			"id": "p11-kit",
+			"name": "p11-kit",
+			"integrity": "sha256-DhvZfml6n6O05Qi5Rc81K3Owbk6CGMFKxfuRKwAixkY=",
+			"urls": [
+				"Packages/p11-kit-0.25.3-3.el9_5.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"libffi",
+				"libtasn1"
+			]
+		},
+		{
+			"id": "p11-kit-trust",
+			"name": "p11-kit-trust",
+			"integrity": "sha256-Hw5tB/kqvXz/dgOrSjdgX6hsWee9knbaEFLvnKH8qtc=",
+			"urls": [
+				"Packages/p11-kit-trust-0.25.3-3.el9_5.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"alternatives",
+				"bash",
+				"glibc",
+				"libtasn1",
+				"p11-kit"
+			]
+		},
+		{
+			"id": "patch",
+			"name": "patch",
+			"integrity": "sha256-ZJdhqc5FCY8ZJYA87xA3aiLHukADy8oLsiZc/rja9yo=",
+			"urls": [
+				"Packages/patch-2.7.6-16.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"ed",
+				"glibc",
+				"libattr",
+				"libselinux"
+			]
+		},
+		{
+			"id": "pcre",
+			"name": "pcre",
+			"integrity": "sha256-bPgEBLa85BdoMT2cyZorvBXf8NaCaA9SSBWIAwuOLWQ=",
+			"urls": [
+				"Packages/pcre-8.44-4.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "pcre2",
+			"name": "pcre2",
+			"integrity": "sha256-DN5eNukEr/pv62zpL1wWZ3TdqqbH/7T70f8miBzei1o=",
+			"urls": [
+				"Packages/pcre2-10.40-6.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"pcre2-syntax"
+			]
+		},
+		{
+			"id": "pcre2-syntax",
+			"name": "pcre2-syntax",
+			"integrity": "sha256-UzqLW0QA5dmu7slgckDYiznZz4D7HMoMx6RhKbGOHIs=",
+			"urls": [
+				"Packages/pcre2-syntax-10.40-6.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": []
+		},
+		{
+			"id": "perl-AutoLoader",
+			"name": "perl-AutoLoader",
+			"integrity": "sha256-ulaBrjcZtDowCWTu5gip6M8bvklgvfvtHiTFlFoPtAE=",
+			"urls": [
+				"Packages/perl-AutoLoader-5.74-481.1.el9_6.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-B",
+			"name": "perl-B",
+			"integrity": "sha256-1zjdVF6fY+HzvqXoh+FeMhumY7C67nmqfWjpnTfuSAw=",
+			"urls": [
+				"Packages/perl-B-1.80-481.1.el9_6.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"glibc",
+				"perl-Carp",
+				"perl-Data-Dumper",
+				"perl-Exporter",
+				"perl-libs",
+				"perl-overloading"
+			]
+		},
+		{
+			"id": "perl-Carp",
+			"name": "perl-Carp",
+			"integrity": "sha256-bi7PRGY2/Ki7qVY3txqJgAXvORfHMifZlBvNaaiSVZM=",
+			"urls": [
+				"Packages/perl-Carp-1.50-460.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Exporter",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-Class-Struct",
+			"name": "perl-Class-Struct",
+			"integrity": "sha256-zZ4eYxYzis1HB8KN8ZyK3zrLv87DtgJnc7lwT6XGw2A=",
+			"urls": [
+				"Packages/perl-Class-Struct-0.66-481.1.el9_6.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Exporter",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-Data-Dumper",
+			"name": "perl-Data-Dumper",
+			"integrity": "sha256-MYXkfPjdP8ycjHefniViSU+NXstd9pSQCzPoUKq6N4A=",
+			"urls": [
+				"Packages/perl-Data-Dumper-2.174-462.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"glibc",
+				"perl-B",
+				"perl-Carp",
+				"perl-Exporter",
+				"perl-Scalar-List-Utils",
+				"perl-constant",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-Digest",
+			"name": "perl-Digest",
+			"integrity": "sha256-OVNUBGlLWT0Rr6J4VrJtMknDrCvZtmbFOq5m20vv6mc=",
+			"urls": [
+				"Packages/perl-Digest-1.19-4.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Exporter",
+				"perl-MIME-Base64",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-Digest-MD5",
+			"name": "perl-Digest-MD5",
+			"integrity": "sha256-NBFBco6g2I34RE+Md748UNqpzw3NuB3tI40OOQ7jdkc=",
+			"urls": [
+				"Packages/perl-Digest-MD5-2.58-4.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"glibc",
+				"perl-Digest",
+				"perl-Exporter",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-Encode",
+			"name": "perl-Encode",
+			"integrity": "sha256-WGYXqoNx/VwEiIInfLAcQwLfvoTB0Su863mPyNSeLII=",
+			"urls": [
+				"Packages/perl-Encode-3.08-462.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"glibc",
+				"perl-Carp",
+				"perl-Exporter",
+				"perl-File-Basename",
+				"perl-Getopt-Long",
+				"perl-Getopt-Std",
+				"perl-MIME-Base64",
+				"perl-Storable",
+				"perl-constant",
+				"perl-interpreter",
+				"perl-libs",
+				"perl-overload",
+				"perl-parent",
+				"perl-vars"
+			]
+		},
+		{
+			"id": "perl-Errno",
+			"name": "perl-Errno",
+			"integrity": "sha256-Hrn2Y3x+On94/qKBciphYTvMvdbDeWGHJpmXRyuJCX4=",
+			"urls": [
+				"Packages/perl-Errno-1.30-481.1.el9_6.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Exporter",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-Exporter",
+			"name": "perl-Exporter",
+			"integrity": "sha256-w79fH2SL6rpGqz5tgWN9a9Oo0nKAbmHkd0TwX84JJsw=",
+			"urls": [
+				"Packages/perl-Exporter-5.74-461.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-Fcntl",
+			"name": "perl-Fcntl",
+			"integrity": "sha256-LpxlIILs92HwknpB1hAG4Ox/DnEkAEvwWqcbfTtDIuA=",
+			"urls": [
+				"Packages/perl-Fcntl-1.13-481.1.el9_6.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"glibc",
+				"perl-Exporter",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-File-Basename",
+			"name": "perl-File-Basename",
+			"integrity": "sha256-zOLDa8RtdrNtQEvI6qZ2Xgipd43mmQ7SFME9jS26BDI=",
+			"urls": [
+				"Packages/perl-File-Basename-2.85-481.1.el9_6.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Exporter",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-File-Path",
+			"name": "perl-File-Path",
+			"integrity": "sha256-WTJHhpA3evBB1m96QjijXNsOk0aUnvoLR2Y0G+Y1J1s=",
+			"urls": [
+				"Packages/perl-File-Path-2.18-4.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Exporter",
+				"perl-File-Basename",
+				"perl-PathTools",
+				"perl-libs",
+				"perl-vars"
+			]
+		},
+		{
+			"id": "perl-File-Temp",
+			"name": "perl-File-Temp",
+			"integrity": "sha256-YDRW97I1MYFRY7Mu7O8D/UymM352YyWnFhO+w6NE0Zk=",
+			"urls": [
+				"Packages/perl-File-Temp-0.231.100-4.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Errno",
+				"perl-Exporter",
+				"perl-Fcntl",
+				"perl-File-Path",
+				"perl-IO",
+				"perl-POSIX",
+				"perl-PathTools",
+				"perl-Scalar-List-Utils",
+				"perl-constant",
+				"perl-libs",
+				"perl-overload",
+				"perl-parent"
+			]
+		},
+		{
+			"id": "perl-File-stat",
+			"name": "perl-File-stat",
+			"integrity": "sha256-MYqsFterIDSXcQ5xurVw0xrUuPvFHEDBzH/sU7l5OHE=",
+			"urls": [
+				"Packages/perl-File-stat-1.09-481.1.el9_6.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Class-Struct",
+				"perl-Exporter",
+				"perl-Fcntl",
+				"perl-Symbol",
+				"perl-constant",
+				"perl-libs",
+				"perl-overload"
+			]
+		},
+		{
+			"id": "perl-FileHandle",
+			"name": "perl-FileHandle",
+			"integrity": "sha256-HCEGAHYH3VzKezvtyyHMnyYpkl5gMH/q1AtOLTocDiA=",
+			"urls": [
+				"Packages/perl-FileHandle-2.03-481.1.el9_6.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Exporter",
+				"perl-IO",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-Getopt-Long",
+			"name": "perl-Getopt-Long",
+			"integrity": "sha256-GvUaM4WpJ5kTphVFACT2ZA74I0g/4ctAFxugbm2gKAU=",
+			"urls": [
+				"Packages/perl-Getopt-Long-2.52-4.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Exporter",
+				"perl-Pod-Usage",
+				"perl-Text-ParseWords",
+				"perl-constant",
+				"perl-libs",
+				"perl-overload",
+				"perl-vars"
+			]
+		},
+		{
+			"id": "perl-Getopt-Std",
+			"name": "perl-Getopt-Std",
+			"integrity": "sha256-vDCU3pyEzLmFYmsR3wqaBowLlXzJrrWSoLGn3CoXqZI=",
+			"urls": [
+				"Packages/perl-Getopt-Std-1.12-481.1.el9_6.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Exporter",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-HTTP-Tiny",
+			"name": "perl-HTTP-Tiny",
+			"integrity": "sha256-R0OF/Jhc1foZXc2Y0poXnwe/yjPMUb4qY+3n9AC5RWs=",
+			"urls": [
+				"Packages/perl-HTTP-Tiny-0.076-462.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Errno",
+				"perl-Fcntl",
+				"perl-IO",
+				"perl-IO-Socket-SSL",
+				"perl-MIME-Base64",
+				"perl-Mozilla-CA",
+				"perl-Net-SSLeay",
+				"perl-Socket",
+				"perl-Time-Local",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-IO",
+			"name": "perl-IO",
+			"integrity": "sha256-L1bOE+wbbM04fvaeXRmDZ9CuT7WSft1Uki1qMcNr4PU=",
+			"urls": [
+				"Packages/perl-IO-1.43-481.1.el9_6.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"glibc",
+				"perl-Carp",
+				"perl-Errno",
+				"perl-Exporter",
+				"perl-Fcntl",
+				"perl-File-stat",
+				"perl-PathTools",
+				"perl-SelectSaver",
+				"perl-Socket",
+				"perl-Symbol",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-IO-Socket-IP",
+			"name": "perl-IO-Socket-IP",
+			"integrity": "sha256-qn8/h67k3G3h50Zt0SXt8TxCsqs9uwdnbWfbO966tq4=",
+			"urls": [
+				"Packages/perl-IO-Socket-IP-0.41-5.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Errno",
+				"perl-IO",
+				"perl-POSIX",
+				"perl-Socket",
+				"perl-base",
+				"perl-constant",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-IO-Socket-SSL",
+			"name": "perl-IO-Socket-SSL",
+			"integrity": "sha256-7gLUqjyoammiMGy6wPb2rvR73zG4RCnTP48qoagywxc=",
+			"urls": [
+				"Packages/perl-IO-Socket-SSL-2.073-2.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"openssl-libs",
+				"perl-Carp",
+				"perl-Errno",
+				"perl-Exporter",
+				"perl-HTTP-Tiny",
+				"perl-IO",
+				"perl-IO-Socket-IP",
+				"perl-Net-SSLeay",
+				"perl-Socket",
+				"perl-URI",
+				"perl-constant",
+				"perl-libs",
+				"perl-vars"
+			]
+		},
+		{
+			"id": "perl-IPC-Open3",
+			"name": "perl-IPC-Open3",
+			"integrity": "sha256-VSOVtOcI/Qah1430O2YAcxpZstjGIhP4TuQe0oOELdQ=",
+			"urls": [
+				"Packages/perl-IPC-Open3-1.21-481.1.el9_6.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Exporter",
+				"perl-Fcntl",
+				"perl-IO",
+				"perl-POSIX",
+				"perl-Symbol",
+				"perl-constant",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-MIME-Base64",
+			"name": "perl-MIME-Base64",
+			"integrity": "sha256-9hsZPN9Eutob4T3jApVdXfSa8W+QT2MvZx8uQku3kyM=",
+			"urls": [
+				"Packages/perl-MIME-Base64-3.16-4.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"glibc",
+				"perl-Exporter",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-Mozilla-CA",
+			"name": "perl-Mozilla-CA",
+			"integrity": "sha256-CViykJ90Ahcq5HKSKob3+HZc5ZLXgWWNrwrRb/olXAQ=",
+			"urls": [
+				"Packages/perl-Mozilla-CA-20200520-6.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"ca-certificates",
+				"perl-PathTools",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-Net-SSLeay",
+			"name": "perl-Net-SSLeay",
+			"integrity": "sha256-WGVQXl0YCAEiOGH2msNxgf3Cq2ZbQyfVDDx1pZ7T5F0=",
+			"urls": [
+				"Packages/perl-Net-SSLeay-1.94-3.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"glibc",
+				"openssl-libs",
+				"perl-AutoLoader",
+				"perl-Carp",
+				"perl-Errno",
+				"perl-Exporter",
+				"perl-MIME-Base64",
+				"perl-Socket",
+				"perl-libs",
+				"perl-vars"
+			]
+		},
+		{
+			"id": "perl-POSIX",
+			"name": "perl-POSIX",
+			"integrity": "sha256-cvbBbcBXLDJkax84jXh4vvBoQ5ZQ3W+hkBMwUY72jcs=",
+			"urls": [
+				"Packages/perl-POSIX-1.94-481.1.el9_6.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"glibc",
+				"perl-Carp",
+				"perl-Exporter",
+				"perl-Fcntl",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-PathTools",
+			"name": "perl-PathTools",
+			"integrity": "sha256-JQePhQKMX+F+7CNM0adc97OSVlgfH7rG8ruiGWl4eNs=",
+			"urls": [
+				"Packages/perl-PathTools-3.78-461.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"glibc",
+				"perl-Carp",
+				"perl-Errno",
+				"perl-Exporter",
+				"perl-Scalar-List-Utils",
+				"perl-constant",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-Pod-Escapes",
+			"name": "perl-Pod-Escapes",
+			"integrity": "sha256-D4Jae+H1oyU6TEnUIKDqwmRyaHr+qHrGkjp/c4dMWvA=",
+			"urls": [
+				"Packages/perl-Pod-Escapes-1.07-460.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Exporter",
+				"perl-libs",
+				"perl-vars"
+			]
+		},
+		{
+			"id": "perl-Pod-Perldoc",
+			"name": "perl-Pod-Perldoc",
+			"integrity": "sha256-OzNJvKbiHSdBjfhy1TKV1i726VovRnsYXxMAnpLTZLI=",
+			"urls": [
+				"Packages/perl-Pod-Perldoc-3.28.01-461.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"groff-base",
+				"perl-Carp",
+				"perl-Encode",
+				"perl-Fcntl",
+				"perl-File-Basename",
+				"perl-File-Temp",
+				"perl-HTTP-Tiny",
+				"perl-IO",
+				"perl-IPC-Open3",
+				"perl-PathTools",
+				"perl-Pod-Simple",
+				"perl-Symbol",
+				"perl-Text-ParseWords",
+				"perl-interpreter",
+				"perl-libs",
+				"perl-parent",
+				"perl-podlators",
+				"perl-vars"
+			]
+		},
+		{
+			"id": "perl-Pod-Simple",
+			"name": "perl-Pod-Simple",
+			"integrity": "sha256-gIg8luLCm9iVYeE4U3Q0cdl/ZsVL+k5x9eawc6w9/eg=",
+			"urls": [
+				"Packages/perl-Pod-Simple-3.42-4.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Encode",
+				"perl-File-Basename",
+				"perl-Getopt-Long",
+				"perl-PathTools",
+				"perl-Pod-Escapes",
+				"perl-Symbol",
+				"perl-Text-Tabs+Wrap",
+				"perl-if",
+				"perl-libs",
+				"perl-overload",
+				"perl-vars"
+			]
+		},
+		{
+			"id": "perl-Pod-Usage",
+			"name": "perl-Pod-Usage",
+			"integrity": "sha256-lKM5BBFVdW+c/dwbkDOvT0VZUtkZRrtwR2ZALi+8o1w=",
+			"urls": [
+				"Packages/perl-Pod-Usage-2.01-4.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Exporter",
+				"perl-Getopt-Long",
+				"perl-PathTools",
+				"perl-Pod-Perldoc",
+				"perl-interpreter",
+				"perl-libs",
+				"perl-podlators"
+			]
+		},
+		{
+			"id": "perl-Scalar-List-Utils",
+			"name": "perl-Scalar-List-Utils",
+			"integrity": "sha256-a8zNw00CNRaoJ2eT527MjltjcT5VHFsQ0tdPhw/buUw=",
+			"urls": [
+				"Packages/perl-Scalar-List-Utils-1.56-462.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"glibc",
+				"perl-Carp",
+				"perl-Exporter",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-SelectSaver",
+			"name": "perl-SelectSaver",
+			"integrity": "sha256-54n3xvnLpcwAGmtj6UyAoAo4/aVPqL8tDwj/L5VzUZU=",
+			"urls": [
+				"Packages/perl-SelectSaver-1.02-481.1.el9_6.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Symbol",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-Socket",
+			"name": "perl-Socket",
+			"integrity": "sha256-6e22uEcmUXPCOgvWsynYFmEMU5WEao8BRmjo7kpb6pY=",
+			"urls": [
+				"Packages/perl-Socket-2.031-4.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"glibc",
+				"perl-Carp",
+				"perl-Exporter",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-Storable",
+			"name": "perl-Storable",
+			"integrity": "sha256-3J8X/DvGB6/O/h3tR1D18Zn6c3GsVCt5qDzepNZ5meg=",
+			"urls": [
+				"Packages/perl-Storable-3.21-460.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"glibc",
+				"perl-Carp",
+				"perl-Exporter",
+				"perl-Fcntl",
+				"perl-IO",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-Symbol",
+			"name": "perl-Symbol",
+			"integrity": "sha256-1ZbBM3lusQA+eCn4gA5bXYTAX+X395ZZ3ZFAq/+hb+I=",
+			"urls": [
+				"Packages/perl-Symbol-1.08-481.1.el9_6.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Exporter",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-Term-ANSIColor",
+			"name": "perl-Term-ANSIColor",
+			"integrity": "sha256-Z3maoowTBXY6uABr3qAGWQ52GVE6dfgtSvnzrnUdvwE=",
+			"urls": [
+				"Packages/perl-Term-ANSIColor-5.01-461.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Exporter",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-Term-Cap",
+			"name": "perl-Term-Cap",
+			"integrity": "sha256-Y8gU/SwC48oG6+36rlqZSv/6KQ1Ehx5WsCVsogyitLY=",
+			"urls": [
+				"Packages/perl-Term-Cap-1.17-460.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"ncurses",
+				"perl-Carp",
+				"perl-libs",
+				"perl-vars"
+			]
+		},
+		{
+			"id": "perl-Text-ParseWords",
+			"name": "perl-Text-ParseWords",
+			"integrity": "sha256-QrBjWiOPIzOgIyTVCACtzKJYxxIEo658pfD2owzeB2o=",
+			"urls": [
+				"Packages/perl-Text-ParseWords-3.30-460.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Exporter",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-Text-Tabs+Wrap",
+			"name": "perl-Text-Tabs+Wrap",
+			"integrity": "sha256-grhMSuDTfrRruzDAqRkj8WkvwfWOLn1b6lMc26bql5U=",
+			"urls": [
+				"Packages/perl-Text-Tabs+Wrap-2013.0523-460.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Exporter",
+				"perl-libs",
+				"perl-vars"
+			]
+		},
+		{
+			"id": "perl-Time-Local",
+			"name": "perl-Time-Local",
+			"integrity": "sha256-/9sjQKTlKnbjoDH9XZxoYbHf9YwGgdcw/t+iBX79nVg=",
+			"urls": [
+				"Packages/perl-Time-Local-1.300-7.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Exporter",
+				"perl-constant",
+				"perl-libs",
+				"perl-parent"
+			]
+		},
+		{
+			"id": "perl-URI",
+			"name": "perl-URI",
+			"integrity": "sha256-rEafsu/YCUC3+bYCUva8sbYDOD9/czE8RmSeauDRk9c=",
+			"urls": [
+				"Packages/perl-URI-5.09-3.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Data-Dumper",
+				"perl-Encode",
+				"perl-Exporter",
+				"perl-MIME-Base64",
+				"perl-PathTools",
+				"perl-Scalar-List-Utils",
+				"perl-constant",
+				"perl-libnet",
+				"perl-libs",
+				"perl-overload",
+				"perl-parent"
+			]
+		},
+		{
+			"id": "perl-base",
+			"name": "perl-base",
+			"integrity": "sha256-YiB+vayOKVKZCvDUSbgHErTzPyrP2cDK0M4y6cYwyO8=",
+			"urls": [
+				"Packages/perl-base-2.27-481.1.el9_6.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-constant",
+			"name": "perl-constant",
+			"integrity": "sha256-wA/Fa0gJC9BUv0M3b4QPhd8861fk5c8YZoLlc960YLI=",
+			"urls": [
+				"Packages/perl-constant-1.33-461.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-if",
+			"name": "perl-if",
+			"integrity": "sha256-hRjTPIP5xN0FNioMnaUks/9r4oApSQCAL13NhHj+0sk=",
+			"urls": [
+				"Packages/perl-if-0.60.800-481.1.el9_6.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-interpreter",
+			"name": "perl-interpreter",
+			"integrity": "sha256-V50t/LliDXFutp6ls7g6kHp25fc8YZS5f+sSJuoj4gE=",
+			"urls": [
+				"Packages/perl-interpreter-5.32.1-481.1.el9_6.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"glibc",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-libnet",
+			"name": "perl-libnet",
+			"integrity": "sha256-rMWi6UGwzBw9UCUc4uLM0kZ5g8O3AfJoJrtd7uH1b2o=",
+			"urls": [
+				"Packages/perl-libnet-3.13-4.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Digest-MD5",
+				"perl-Errno",
+				"perl-Exporter",
+				"perl-Fcntl",
+				"perl-File-Basename",
+				"perl-FileHandle",
+				"perl-IO",
+				"perl-IO-Socket-IP",
+				"perl-POSIX",
+				"perl-Socket",
+				"perl-Symbol",
+				"perl-Time-Local",
+				"perl-constant",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-libs",
+			"name": "perl-libs",
+			"integrity": "sha256-rjTsEnvqpZ4sGRoa+WnKabzzqVFNiUIP6yFafu68PhU=",
+			"urls": [
+				"Packages/perl-libs-5.32.1-481.1.el9_6.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"glibc",
+				"libxcrypt",
+				"perl-Carp",
+				"perl-Encode",
+				"perl-Exporter",
+				"perl-PathTools"
+			]
+		},
+		{
+			"id": "perl-mro",
+			"name": "perl-mro",
+			"integrity": "sha256-8rDhvn/6Qv6rDp9OIRXvLRpKU2DkE5Ux9uMTy71dR3I=",
+			"urls": [
+				"Packages/perl-mro-1.23-481.1.el9_6.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"glibc",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-overload",
+			"name": "perl-overload",
+			"integrity": "sha256-gkuOy2vFgoFMHigBKgrk2lktWcigReDgE3+m+ljzdIY=",
+			"urls": [
+				"Packages/perl-overload-1.31-481.1.el9_6.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Scalar-List-Utils",
+				"perl-libs",
+				"perl-mro",
+				"perl-overloading"
+			]
+		},
+		{
+			"id": "perl-overloading",
+			"name": "perl-overloading",
+			"integrity": "sha256-zjWia8hQ/kjREb7kjhtF6tVARkU+B4oAxQbPaUWIs3I=",
+			"urls": [
+				"Packages/perl-overloading-0.02-481.1.el9_6.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-parent",
+			"name": "perl-parent",
+			"integrity": "sha256-y4QzOlNerafkSFRLw11MSpMIBhjARQHZzHM/TJqfkvo=",
+			"urls": [
+				"Packages/perl-parent-0.238-460.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-podlators",
+			"name": "perl-podlators",
+			"integrity": "sha256-yJ8M/OXxjHoQgE11M9KoUuTjnCV8XO1IwSvBxBCuCT8=",
+			"urls": [
+				"Packages/perl-podlators-4.14-460.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-Encode",
+				"perl-Exporter",
+				"perl-File-Basename",
+				"perl-Getopt-Long",
+				"perl-POSIX",
+				"perl-PathTools",
+				"perl-Pod-Simple",
+				"perl-Pod-Usage",
+				"perl-Term-ANSIColor",
+				"perl-Term-Cap",
+				"perl-interpreter",
+				"perl-libs",
+				"perl-subs",
+				"perl-vars"
+			]
+		},
+		{
+			"id": "perl-srpm-macros",
+			"name": "perl-srpm-macros",
+			"integrity": "sha256-6wOxikQDtfUJt++V1CG5qMz1Y6qUE7h6iwR3BCArI0I=",
+			"urls": [
+				"Packages/perl-srpm-macros-1-41.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": []
+		},
+		{
+			"id": "perl-subs",
+			"name": "perl-subs",
+			"integrity": "sha256-oQmXPOoNrOv7mS6e5D2gXOEDpdCoVyPMj2d9cjmRHDE=",
+			"urls": [
+				"Packages/perl-subs-1.03-481.1.el9_6.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-libs"
+			]
+		},
+		{
+			"id": "perl-vars",
+			"name": "perl-vars",
+			"integrity": "sha256-/v8Zbo/mZFih6Ic9eqfG6c3lMtdoWRvvv/mebkQKYqk=",
+			"urls": [
+				"Packages/perl-vars-1.05-481.1.el9_6.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"perl-Carp",
+				"perl-libs"
+			]
+		},
+		{
+			"id": "pkgconf",
+			"name": "pkgconf",
+			"integrity": "sha256-+1aw5vWKgyJZ1UCbvaE6Yio7L+AaflqyzCLb3OeosEU=",
+			"urls": [
+				"Packages/pkgconf-1.7.3-10.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"libpkgconf"
+			]
+		},
+		{
+			"id": "pkgconf-m4",
+			"name": "pkgconf-m4",
+			"integrity": "sha256-D4nhCXq7p6HvKeAldj40Rc1dUr+Q7lRDMghX/WyjiJQ=",
+			"urls": [
+				"Packages/pkgconf-m4-1.7.3-10.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": []
+		},
+		{
+			"id": "pkgconf-pkg-config",
+			"name": "pkgconf-pkg-config",
+			"integrity": "sha256-s9QCli7/NGJz7/EAxg1CsV9plTdtz+Q+o9RKzOwbNg4=",
+			"urls": [
+				"Packages/pkgconf-pkg-config-1.7.3-10.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash",
+				"pkgconf",
+				"pkgconf-m4"
+			]
+		},
+		{
+			"id": "popt",
+			"name": "popt",
+			"integrity": "sha256-MTZgCztX0Gf/EtHJYrMfSxG5ON9WrLvAFzeu6HZzL6o=",
+			"urls": [
+				"Packages/popt-1.18-8.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "pyproject-srpm-macros",
+			"name": "pyproject-srpm-macros",
+			"integrity": "sha256-44yrOodM+/m7XuRHTt6zPdH5sgVYlcbc8rR1eVsgxkQ=",
+			"urls": [
+				"Packages/pyproject-srpm-macros-1.16.2-1.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": []
+		},
+		{
+			"id": "python-srpm-macros",
+			"name": "python-srpm-macros",
+			"integrity": "sha256-4VA8smsm/khNbD3Tp45hx9L1ps/cNSYR7118iBFXvZM=",
+			"urls": [
+				"Packages/python-srpm-macros-3.9-54.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"redhat-rpm-config"
+			]
+		},
+		{
+			"id": "qt5-srpm-macros",
+			"name": "qt5-srpm-macros",
+			"integrity": "sha256-wfFAPuvviVkPqWDGaLpLlwss2DypgDTkUogxwaBejng=",
+			"urls": [
+				"Packages/qt5-srpm-macros-5.15.9-1.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": []
+		},
+		{
+			"id": "readline",
+			"name": "readline",
+			"integrity": "sha256-klWvoaZ4r0BKWmpznWdETBQEeJ6VLsNLhImQGddigtY=",
+			"urls": [
+				"Packages/readline-8.1-4.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"ncurses-libs"
+			]
+		},
+		{
+			"id": "redhat-rpm-config",
+			"name": "redhat-rpm-config",
+			"integrity": "sha256-lIadb/j4GfKJAOn+YqAzZAd6f4qBx8IqAmAARlpe95k=",
+			"urls": [
+				"Packages/redhat-rpm-config-210-1.el9.alma.1.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"bash",
+				"coreutils",
+				"dwz",
+				"efi-srpm-macros",
+				"file",
+				"findutils",
+				"fonts-srpm-macros",
+				"ghc-srpm-macros",
+				"go-srpm-macros",
+				"grep",
+				"kernel-srpm-macros",
+				"lua-srpm-macros",
+				"ocaml-srpm-macros",
+				"openblas-srpm-macros",
+				"perl-srpm-macros",
+				"pyproject-srpm-macros",
+				"python-srpm-macros",
+				"qt5-srpm-macros",
+				"rpm",
+				"rust-srpm-macros",
+				"sed",
+				"zip"
+			]
+		},
+		{
+			"id": "rpm",
+			"name": "rpm",
+			"integrity": "sha256-u+Njxvzq1WcfNkGu1ALduFjK35YetwxLiObyMq0E2OM=",
+			"urls": [
+				"Packages/rpm-4.16.1.3-39.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash",
+				"coreutils",
+				"curl",
+				"glibc",
+				"libarchive",
+				"popt",
+				"rpm-libs"
+			]
+		},
+		{
+			"id": "rpm-build",
+			"name": "rpm-build",
+			"integrity": "sha256-6dn6dfpCYuhr3w4nhexH6HVMYmXWGPlCgkeuO+ms2Oo=",
+			"urls": [
+				"Packages/rpm-build-4.16.1.3-39.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": [
+				"bash",
+				"binutils",
+				"bzip2",
+				"cpio",
+				"debugedit",
+				"diffutils",
+				"elfutils",
+				"elfutils-libelf",
+				"file",
+				"findutils",
+				"gawk",
+				"gdb-minimal",
+				"glibc",
+				"grep",
+				"gzip",
+				"patch",
+				"pkgconf-pkg-config",
+				"popt",
+				"redhat-rpm-config",
+				"rpm",
+				"rpm-build-libs",
+				"rpm-libs",
+				"sed",
+				"tar",
+				"unzip",
+				"xz",
+				"zstd"
+			]
+		},
+		{
+			"id": "rpm-build-libs",
+			"name": "rpm-build-libs",
+			"integrity": "sha256-QxseMYqRVBXwSOEItcBngHf8YNrww/ErW4LzTywWxSc=",
+			"urls": [
+				"Packages/rpm-build-libs-4.16.1.3-39.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"audit-libs",
+				"bzip2-libs",
+				"elfutils-libelf",
+				"elfutils-libs",
+				"file-libs",
+				"glibc",
+				"libacl",
+				"libcap",
+				"libgcc",
+				"libgomp",
+				"libzstd",
+				"lua-libs",
+				"openssl-libs",
+				"popt",
+				"rpm-libs",
+				"sqlite-libs",
+				"xz-libs",
+				"zlib"
+			]
+		},
+		{
+			"id": "rpm-libs",
+			"name": "rpm-libs",
+			"integrity": "sha256-affUPak2QjaPYZqpn/A6XBXyBLQ56pmOjUa53e09Ys4=",
+			"urls": [
+				"Packages/rpm-libs-4.16.1.3-39.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"audit-libs",
+				"bzip2-libs",
+				"glibc",
+				"libacl",
+				"libcap",
+				"libzstd",
+				"lua-libs",
+				"openssl-libs",
+				"popt",
+				"rpm",
+				"sqlite-libs",
+				"xz-libs",
+				"zlib"
+			]
+		},
+		{
+			"id": "rust-srpm-macros",
+			"name": "rust-srpm-macros",
+			"integrity": "sha256-WX1viw8VNY7hWbsUR1QrB11kGb/cu+M8ErOXlvf809Q=",
+			"urls": [
+				"Packages/rust-srpm-macros-17-4.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-appstream",
+			"dependencies": []
+		},
+		{
+			"id": "sed",
+			"name": "sed",
+			"integrity": "sha256-CZKQ2B7GxGpYGU1lGmATNvZ+FliFzK0ZmdvJf46W3Ow=",
+			"urls": [
+				"Packages/sed-4.8-9.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"libacl",
+				"libselinux"
+			]
+		},
+		{
+			"id": "setup",
+			"name": "setup",
+			"integrity": "sha256-syflknU785QxGbEV7dtR+ZLM4s/jPeab4ToegkyavHw=",
+			"urls": [
+				"Packages/setup-2.13.7-10.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"almalinux-release"
+			]
+		},
+		{
+			"id": "sqlite-libs",
+			"name": "sqlite-libs",
+			"integrity": "sha256-GO4PbPpov3E/L1lXjh4n8Sk6o6zpkU1l5shSQrDISYo=",
+			"urls": [
+				"Packages/sqlite-libs-3.34.1-9.el9_7.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"zlib"
+			]
+		},
+		{
+			"id": "tar",
+			"name": "tar",
+			"integrity": "sha256-LYjqxnylZiYUx9i/9Cm4MERSfdsq2yZScyW0k2aZtUM=",
+			"urls": [
+				"Packages/tar-1.34-9.el9_7.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc",
+				"libacl",
+				"libselinux"
+			]
+		},
+		{
+			"id": "tzdata",
+			"name": "tzdata",
+			"integrity": "sha256-QycAZloMnVMRKwnpEHg0wrHMAw+fXLJhl+dOD8HB7SA=",
+			"urls": [
+				"Packages/tzdata-2026a-1.el9.noarch.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": []
+		},
+		{
+			"id": "unzip",
+			"name": "unzip",
+			"integrity": "sha256-DjFj0ieVwzXwLlg13Al56VSRYONhTG2l+88GAqKK6Xo=",
+			"urls": [
+				"Packages/unzip-6.0-59.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash",
+				"bzip2-libs",
+				"glibc"
+			]
+		},
+		{
+			"id": "xz",
+			"name": "xz",
+			"integrity": "sha256-RWdYf3K7f9zE8uW2xzHYOw4U6EFoDFV9TKLhl3WjZMI=",
+			"urls": [
+				"Packages/xz-5.2.5-8.el9_0.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash",
+				"glibc",
+				"grep",
+				"xz-libs"
+			]
+		},
+		{
+			"id": "xz-libs",
+			"name": "xz-libs",
+			"integrity": "sha256-t15tJN0XaIsAR1coWPHgvV0+3Mm7oxB1I14wfuthldM=",
+			"urls": [
+				"Packages/xz-libs-5.2.5-8.el9_0.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "zip",
+			"name": "zip",
+			"integrity": "sha256-j9zkqx8ftwzZn73vn6F9/C7IXpT5i1EZECd+nj1QPCE=",
+			"urls": [
+				"Packages/zip-3.0-35.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bzip2-libs",
+				"glibc",
+				"unzip"
+			]
+		},
+		{
+			"id": "zlib",
+			"name": "zlib",
+			"integrity": "sha256-kNfV0UXG05dkX/79/0Dj0ng+O/O/p7bB8InCytgaMZE=",
+			"urls": [
+				"Packages/zlib-1.2.11-40.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"glibc"
+			]
+		},
+		{
+			"id": "zstd",
+			"name": "zstd",
+			"integrity": "sha256-gnTPmk1wqDgpouDbgLkf5CvB+6jQ/AMlRjzZDJUjUMw=",
+			"urls": [
+				"Packages/zstd-1.5.5-1.el9.x86_64.rpm"
+			],
+			"repository": "almalinux-9.7-baseos",
+			"dependencies": [
+				"bash",
+				"glibc",
+				"libgcc",
+				"libstdc++",
+				"lz4-libs",
+				"xz-libs",
+				"zlib"
+			]
+		}
+	],
+	"targets": [
+		"rpm-build"
+	]
+}

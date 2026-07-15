@@ -60,7 +60,7 @@ def _libkrun_repository_impl(rctx):
 
     rctx.file(
         "BUILD.bazel",
-        """load("@@//bazel/vm:transitions.bzl", "platform_file")
+        """load("@@//bazel/platforms:transitions.bzl", "platform_file")
 
 package(default_visibility = ["//visibility:public"])
 

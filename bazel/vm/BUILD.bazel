@@ -5,10 +5,10 @@ load("@bazel_skylib//rules:run_binary.bzl", "run_binary")
 load("@linux.bzl//:linux.bzl", "linux")
 load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+load("//bazel/platforms:transitions.bzl", "platform_file")
 load(
     ":transitions.bzl",
     "go_platform_file",
-    "platform_file",
     "pure_go_file",
     "vm_target_compatibility",
     "zstd_compress",
@@ -188,7 +188,7 @@ alias(
 
 pure_go_file(
     name = "gvproxy",
-    src = "@gvisor_tap_vsock//cmd/gvproxy:gvproxy",
+    src = "@gvisor_tap_vsock//cmd/gvproxy",
 )
 
 rust_binary(

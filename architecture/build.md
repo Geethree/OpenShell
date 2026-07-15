@@ -220,6 +220,27 @@ version through `OPENSHELL_PYTHON_VERSION`. The existing release workflows are
 unchanged; the macOS arm64 wheel remains on the Maturin/osxcross packaging
 path.
 
+## RPM Packaging
+
+`//crates/openshell-cli:rpms` produces `openshell` and `openshell-gateway` RPMs
+for x86-64 and arm64. The base package declaration lives beside the CLI binary
+and contains the stripped, musl-linked CLI. The gateway subpackage declaration
+lives beside the gateway binary and contains the stripped glibc 2.28 gateway,
+its user systemd unit, default configuration, and gateway documentation. The
+Python SDK remains a separately published wheel.
+
+```shell
+bazel build //crates/openshell-cli:rpms \
+  --config=rbe \
+  --remote_download_outputs=toplevel
+```
+
+`rules_pkg` creates the RPM metadata and payload. Its `rpmbuild` execution
+toolchain is a checksum-pinned AlmaLinux 9.7 RPM tree resolved by `bazeldnf`, so
+remote workers do not need RPM tooling installed. `OPENSHELL_CARGO_VERSION`
+sets the Rust package version; `OPENSHELL_RPM_VERSION` and
+`OPENSHELL_RPM_RELEASE` set the RPM version and release.
+
 ## CI and E2E
 
 Required checks run on GitHub Actions. Workflows that use NVIDIA self-hosted runners trigger from copy-pr-bot mirror branches, so trusted PRs are mirrored into `pull-request/<N>` branches before those workflows run.

@@ -2,10 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 
 load("@crates//:defs.bzl", "all_crate_deps")
+load("@openshell_release_version//:version.bzl", "OPENSHELL_RPM_RELEASE", "OPENSHELL_RPM_VERSION")
 load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
 load("@rules_rs//rs:rust_library.bzl", "rust_library")
 load("@rules_rs//rs:rust_test.bzl", "rust_test")
 load("//bazel/platforms:compatibility.bzl", "windows_target_compatibility")
+load("//bazel/rules/rpm:defs.bzl", "rpm_subpackage")
 
 WORKSPACE_DEPS = [
     "//crates/openshell-bootstrap:openshell_bootstrap",
@@ -52,6 +54,33 @@ rust_binary(
     ) + WORKSPACE_DEPS + [
         ":openshell_server",
     ],
+)
+
+
+rpm_subpackage(
+    name = "gateway_rpm",
+    package_name = "gateway",
+    binary = ":openshell-gateway",
+    binary_destination = "/usr/bin/openshell-gateway",
+    binary_platforms = {
+        "//bazel/platforms:linux_x86_64_gnu.2.28": "x86_64",
+        "//bazel/platforms:linux_aarch64_gnu.2.28": "aarch64",
+    },
+    description = "OpenShell gateway server providing the control-plane API for sandbox lifecycle management with Podman-oriented defaults.",
+    files = {
+        "//deploy/rpm:CONFIGURATION.md": "/usr/share/doc/openshell-gateway/CONFIGURATION.md",
+        "//deploy/rpm:QUICKSTART.md": "/usr/share/doc/openshell-gateway/QUICKSTART.md",
+        "//deploy/rpm:TROUBLESHOOTING.md": "/usr/share/doc/openshell-gateway/TROUBLESHOOTING.md",
+        "//deploy/rpm:gateway.toml.default": "/usr/share/openshell-gateway/gateway.toml.default",
+        "//deploy/rpm:openshell-gateway.service": "/usr/lib/systemd/user/openshell-gateway.service",
+    },
+    requires = [
+        "openshell = {}-{}".format(OPENSHELL_RPM_VERSION, OPENSHELL_RPM_RELEASE),
+        "openssl",
+        "podman",
+    ],
+    summary = "OpenShell gateway server with Podman sandbox driver",
+    visibility = ["//visibility:public"],
 )
 
 rust_test(

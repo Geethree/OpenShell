@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+repositories:
+  - name: almalinux-9.7-baseos
+    baseurl: https://vault.almalinux.org/9.7/BaseOS/x86_64/os/
+    arch: x86_64
+  - name: almalinux-9.7-appstream
+    baseurl: https://vault.almalinux.org/9.7/AppStream/x86_64/os/
+    arch: x86_64
+  - name: almalinux-9.7-crb
+    baseurl: https://vault.almalinux.org/9.7/CRB/x86_64/os/
+    arch: x86_64
