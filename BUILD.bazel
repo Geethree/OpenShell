@@ -43,6 +43,7 @@ exports_files([
     "LICENSE",
     "README.md",
     "pyproject.toml",
+    "tasks/scripts/container-engine.sh",
 ])
 
 filegroup(

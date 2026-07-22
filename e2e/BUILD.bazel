@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+load("@rules_img//img:load.bzl", "image_load")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//bazel/platforms:compatibility.bzl", "windows_target_compatibility")
+
+image_load(
+    name = "gateway_image_load_for_test",
+    image = "//crates/openshell-server:gateway_image",
+    tag = "openshell/gateway:dev",
+    tags = ["manual"],
+    tool_cfg = "target",
+)
+
+image_load(
+    name = "supervisor_image_load_for_test",
+    image = "//crates/openshell-sandbox:supervisor_image",
+    tag = "openshell/supervisor:dev",
+    tags = ["manual"],
+    tool_cfg = "target",
+)
+
+sh_test(
+    name = "with_docker_gateway_test",
+    size = "small",
+    srcs = ["with-docker-gateway.bazel.sh"],
+    args = [
+        "$(rlocationpath :with-docker-gateway.sh)",
+        "$(rlocationpath :gateway_image_load_for_test)",
+        "$(rlocationpath :supervisor_image_load_for_test)",
+    ],
+    data = [
+        ":gateway_image_load_for_test",
+        ":supervisor_image_load_for_test",
+        ":support/gateway-common.sh",
+        ":with-docker-gateway.sh",
+        "//:tasks/scripts/container-engine.sh",
+    ],
+    env_inherit = [
+        "DOCKER_CONFIG",
+        "DOCKER_HOST",
+        "HOME",
+    ],
+    target_compatible_with = windows_target_compatibility(),
+    deps = ["@bazel_tools//tools/bash/runfiles"],
+)
